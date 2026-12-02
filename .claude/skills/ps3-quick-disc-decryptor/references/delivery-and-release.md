@@ -1,0 +1,6 @@
+# Delivery, version and release
+
+- Preserve version 1.3.3 for skill-only work. For a requested release bump, update GUI `<Version>` and `Docs/CHANGELOG.md` in its existing format; the title derives from My.Application.Info.Version. Review both README copies for changed contracts, distribution files and prerequisites. Do not invent historical entries or change version in unrelated projects.
+- Actual AppVeyor uses Visual Studio 2026, nuget restore and solution build, then `7z` with broad `Source\*\bin\*` include; no explicit test_script or test exclusion. Sonar workflow uses Windows, JDK 17, nuget restore and MSBuild; no explicit test execution. Adding tests to CI and excluding test artifacts are candidates, not current behavior. Verify build versus publish and distribution of required external files without running them.
+- Respect user-directed static-only or mandatory-build scope. Report missing SDK/Windows/dependencies rather than claiming success. Do not include bin/obj, .vs, vbproj.user, real input files, logs, confidential material or temporary files in deliverables.
+- Default code delivery: ZIP only changed/new files at exact relative paths, report required deletions explicitly; English commit title/body when requested. Preserve unrelated edits and user-owned CLAUDE.md/.gitignore. Do not commit/push/tag/publish without authorization.
