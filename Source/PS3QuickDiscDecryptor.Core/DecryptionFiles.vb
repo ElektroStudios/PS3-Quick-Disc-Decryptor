@@ -54,9 +54,10 @@ Friend Module DecryptionFiles
         End Using
     End Function
 
-    ''' <summary>Extracts the sole file in a ZIP to a directory reserved for that input.</summary>
+    ''' <summary>Extracts the sole ZIP payload under a fixed name and returns the original leaf as metadata.</summary>
     Friend Function ExtractSingleFile(file As FileInfo, destination As DirectoryInfo,
-                                      getAvailableSpace As Func(Of DirectoryInfo, Long)) As FileInfo
+                                      getAvailableSpace As Func(Of DirectoryInfo, Long),
+                                      Optional ByRef originalName As String = Nothing) As FileInfo
         Using archive As ZipArchive = ZipFile.OpenRead(file.FullName)
             Dim payload As ZipArchiveEntry = Nothing
             Dim fileName As String = Nothing
@@ -85,11 +86,12 @@ Friend Module DecryptionFiles
             End If
 
             destination.Create()
-            Dim extracted As New FileInfo(Path.Combine(destination.FullName, fileName))
+            Dim extracted As New FileInfo(Path.Combine(destination.FullName, "payload"))
             Using input As Stream = payload.Open(),
                   output As FileStream = extracted.Open(FileMode.CreateNew, FileAccess.Write, FileShare.None)
                 CopyZipPayload(input, output, length, payload.Crc32)
             End Using
+            originalName = fileName
             Return extracted
         End Using
     End Function
@@ -140,6 +142,17 @@ Friend Module DecryptionFiles
             Throw New InvalidDataException("The ZIP entry failed its CRC check.")
         End If
     End Sub
+
+    ''' <summary>Resolves a validated output name to a direct child of the configured output directory.</summary>
+    Friend Function GetOutputPath(directory As DirectoryInfo, fileName As String) As String
+        ValidateArchiveFileName(fileName)
+        Dim parent As String = Path.TrimEndingDirectorySeparator(directory.FullName)
+        Dim candidate As String = Path.GetFullPath(Path.Combine(parent, fileName))
+        If Not String.Equals(Path.GetDirectoryName(candidate), parent, StringComparison.Ordinal) Then
+            Throw New InvalidDataException("The decrypted file must be written in the configured output directory.")
+        End If
+        Return candidate
+    End Function
 
     ''' <summary>Publishes a nonempty result without overwriting an existing file.</summary>
     Friend Sub PublishOutput(staged As FileInfo, destination As String)

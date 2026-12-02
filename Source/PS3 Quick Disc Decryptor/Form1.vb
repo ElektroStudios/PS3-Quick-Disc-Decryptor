@@ -417,14 +417,15 @@ Friend NotInheritable Class Form1
             Dim key As String = DecryptionFiles.ReadKey(keyFile)
 
             Me.UpdateStatus($"{status} | Validating encrypted PS3 ISO...", writeToLogFile:=True)
-            Dim isoFile As FileInfo = PrepareInput(pair.Key, scratch, "disc")
+            Dim isoName As String = Nothing
+            Dim isoFile As FileInfo = PrepareInput(pair.Key, scratch, "disc", isoName)
             If Not DecryptionFiles.IsPs3Iso(isoFile) Then
-                Throw New InvalidDataException($"The ISO file is not a PS3 disc image: {isoFile.Name}")
+                Throw New InvalidDataException($"The ISO file is not a PS3 disc image: {isoName}")
             End If
 
             Dim outputDirectory As DirectoryInfo = Form1.Settings.OutputDir
             outputDirectory.Create()
-            Dim outputPath As String = Path.Combine(outputDirectory.FullName, isoFile.Name)
+            Dim outputPath As String = DecryptionFiles.GetOutputPath(outputDirectory, isoName)
             If Path.Exists(outputPath) Then
                 Throw New IOException($"The output path already exists: {outputPath}")
             End If
@@ -463,13 +464,15 @@ Friend NotInheritable Class Form1
     End Function
 
     ''' <summary>Extracts ZIP inputs into separate disc and key directories.</summary>
-    Private Shared Function PrepareInput(file As FileInfo, scratch As DirectoryInfo, slot As String) As FileInfo
+    Private Shared Function PrepareInput(file As FileInfo, scratch As DirectoryInfo, slot As String,
+                                         Optional ByRef originalName As String = Nothing) As FileInfo
         If Not IsZip(file) Then
+            originalName = file.Name
             Return file
         End If
 
         Dim destination As DirectoryInfo = scratch.CreateSubdirectory(slot)
-        Return DecryptionFiles.ExtractSingleFile(file, destination, AddressOf GetAvailableSpace)
+        Return DecryptionFiles.ExtractSingleFile(file, destination, AddressOf GetAvailableSpace, originalName)
     End Function
 
     ''' <summary>Removes the private working directory for one disc.</summary>

@@ -133,7 +133,7 @@ Public NotInheritable Class DecryptionFileTests
 
         Dim target As New DirectoryInfo(Path.Combine(Me.workspace.FullName, "disc"))
         Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.ExtractSingleFile(input, target, Function(directory) Long.MaxValue))
-        Assert.True(New FileInfo(Path.Combine(target.FullName, "disc.iso")).Length <= payloadSize + sizeDelta)
+        Assert.True(New FileInfo(Path.Combine(target.FullName, "payload")).Length <= payloadSize + sizeDelta)
     End Sub
 
     <Fact>
@@ -154,18 +154,30 @@ Public NotInheritable Class DecryptionFileTests
         Dim target As New DirectoryInfo(Path.Combine(Me.workspace.FullName, "disc"))
         Dim outside As FileInfo = Me.WriteText("disc.iso", "Keep this file.")
 
-        Dim extracted As FileInfo = DecryptionFiles.ExtractSingleFile(input, target, Function(directory) 512)
-        Assert.Equal(Path.Combine(target.FullName, "disc.iso"), extracted.FullName)
+        Dim originalName As String = Nothing
+        Dim extracted As FileInfo = DecryptionFiles.ExtractSingleFile(input, target, Function(directory) 512, originalName)
+        Assert.Equal(Path.Combine(target.FullName, "payload"), extracted.FullName)
+        Assert.False(File.Exists(Path.Combine(target.FullName, originalName)))
+        Assert.Equal("disc.iso", originalName)
+        Assert.Equal(outside.FullName, DecryptionFiles.GetOutputPath(Me.workspace, originalName))
         Assert.Equal(512L, extracted.Length)
         Assert.Equal("Keep this file.", File.ReadAllText(outside.FullName))
     End Sub
 
     <Fact>
-    Public Sub ZipDoesNotOverwriteAnExistingFileWithTheSameEntryName()
+    Public Sub ZipDoesNotOverwriteAnExistingTemporaryPayload()
         Dim input As FileInfo = Me.WriteZip("disc.iso", 512)
-        Dim existing As FileInfo = Me.WriteText("disc.iso", "Keep this file.")
+        Dim existing As FileInfo = Me.WriteText("payload", "Keep this file.")
         Assert.Throws(Of IOException)(Function() DecryptionFiles.ExtractSingleFile(input, Me.workspace, Function(directory) Long.MaxValue))
         Assert.Equal("Keep this file.", File.ReadAllText(existing.FullName))
+    End Sub
+
+    <Theory>
+    <InlineData("../disc.iso")>
+    <InlineData("folder\disc.iso")>
+    <InlineData("C:disc.iso")>
+    Public Sub FinalOutputRejectsNamesThatAreNotASingleLeaf(fileName As String)
+        Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.GetOutputPath(Me.workspace, fileName))
     End Sub
 
     <Theory>
