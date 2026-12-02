@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DiscUtils.Iso9660" Version="0.16.13" />
+    <PackageReference Include="System.IO.Hashing" Version="8.0.0" />
+    <InternalsVisibleTo Include="PS3 Quick Disc Decryptor" />
+    <InternalsVisibleTo Include="PS3QuickDiscDecryptor.Tests" />
+  </ItemGroup>
+</Project>

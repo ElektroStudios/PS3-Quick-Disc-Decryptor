@@ -5,6 +5,10 @@ VisualStudioVersion = 17.10.35027.167
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "PS3 Quick Disc Decryptor", "PS3 Quick Disc Decryptor\PS3 Quick Disc Decryptor.vbproj", "{1A5110A4-FED8-4EC0-9553-24C2437EA1AD}"
 EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "PS3QuickDiscDecryptor.Core", "PS3QuickDiscDecryptor.Core\PS3QuickDiscDecryptor.Core.vbproj", "{BC0F1AEC-1262-4A27-9E79-F3573193D4ED}"
+EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "PS3QuickDiscDecryptor.Tests", "PS3QuickDiscDecryptor.Tests\PS3QuickDiscDecryptor.Tests.vbproj", "{967E181C-E969-4208-89FD-43EB738EF376}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +19,14 @@ Global
 		{1A5110A4-FED8-4EC0-9553-24C2437EA1AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1A5110A4-FED8-4EC0-9553-24C2437EA1AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1A5110A4-FED8-4EC0-9553-24C2437EA1AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BC0F1AEC-1262-4A27-9E79-F3573193D4ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BC0F1AEC-1262-4A27-9E79-F3573193D4ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BC0F1AEC-1262-4A27-9E79-F3573193D4ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BC0F1AEC-1262-4A27-9E79-F3573193D4ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{967E181C-E969-4208-89FD-43EB738EF376}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{967E181C-E969-4208-89FD-43EB738EF376}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{967E181C-E969-4208-89FD-43EB738EF376}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{967E181C-E969-4208-89FD-43EB738EF376}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

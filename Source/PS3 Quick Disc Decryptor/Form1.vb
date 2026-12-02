@@ -4,24 +4,16 @@ Option Infer Off
 
 Imports System.ComponentModel
 Imports System.IO
-Imports System.IO.Compression
 Imports System.Runtime.InteropServices
-Imports System.Runtime.Versioning
 Imports System.Text
 Imports System.Threading
-Imports System.Windows.Media.Animation
 
-Imports DevCase.Extensions
 Imports DevCase.Win32
 Imports DevCase.Win32.Enums
 
-Imports DiscUtils
-
-Imports DiscUtils.Iso9660
+Imports PS3QuickDiscDecryptor.Core
 
 Imports Microsoft.WindowsAPICodePack.Taskbar
-
-Imports MS.WindowsAPICodePack.Internal
 
 Friend NotInheritable Class Form1
 
@@ -29,16 +21,11 @@ Friend NotInheritable Class Form1
 
     Friend Shared ReadOnly Settings As New ProgramSettings()
 
-    Private Shared logFileWriter As StreamWriter
+    Private Shared logFileWriter As TextWriter
 
     Private isos As IEnumerable(Of FileInfo)
     Private keys As IEnumerable(Of FileInfo)
     Private isoAndKeyPairs As IDictionary(Of FileInfo, FileInfo)
-
-    ''' <summary>
-    ''' Directory where to unzip zipped isos and decryption keys.
-    ''' </summary>
-    Private ReadOnly tempFolderPath As String = Path.Combine(Path.GetTempPath, My.Application.Info.Title)
 
     ''' <summary>
     ''' CMD process to embed its window in the UI, and where PS3Dec.exe will run.
@@ -46,6 +33,8 @@ Friend NotInheritable Class Form1
     ''' This is only used when <see cref="Global.ProgramSettings.CompactMode"/> is False.
     ''' </summary>
     Private cmdProcess As Process
+
+    Private ReadOnly processLock As New Object()
 
     ''' <summary>
     ''' PS3Dec.exe process. This is only used when <see cref="Global.ProgramSettings.CompactMode"/> is True.
@@ -61,6 +50,9 @@ Friend NotInheritable Class Form1
     ''' Flag to request user cancellation of the asynchronous decryption procedure.
     ''' </summary>
     Private cancelRequested As Boolean
+
+    ''' <summary>Closes the form after the worker finishes cleaning up the interrupted disc.</summary>
+    Private closeAfterDecryption As Boolean
 
     ''' <summary>
     ''' Keeps track of the row height where the <see cref="Form1.TextBox_PS3Dec_Output"/> control is,
@@ -105,22 +97,27 @@ Friend NotInheritable Class Form1
     Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) _
     Handles MyBase.FormClosing
 
-        If e.CloseReason = CloseReason.UserClosing Then
-            If Not Me.cmdProcess?.HasExited OrElse Not Me.ps3DecProcess?.HasExited Then
-                Dim question As DialogResult =
-                    MessageBox.Show(Me, $"PS3Dec.exe is currently running and writing a decrypted disc in the output directory, if you exit this program PS3Dec.exe process will be killed.{Environment.NewLine & Environment.NewLine}Do you really want to exit?.", My.Application.Info.Title,
-                                    MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation)
-
-                If question = DialogResult.Yes Then
-                    Try
-                        Me.cmdProcess?.Kill(entireProcessTree:=True)
-                        Me.ps3DecProcess?.Kill(entireProcessTree:=False)
-                        Me.UpdateStatus("PS3Dec.exe was killed on user demand (force application closure).", writeToLogFile:=True)
-                    Catch ex As Exception
-                    End Try
-                Else
-                    e.Cancel = True
-                End If
+        If e.CloseReason = CloseReason.UserClosing AndAlso Me.BackgroundWorker1.IsBusy Then
+            Dim question As DialogResult =
+                MessageBox.Show(Me, "Decryption is in progress. Do you want to stop it and close the program?",
+                                My.Application.Info.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation)
+            e.Cancel = True
+            If question = DialogResult.Yes Then
+                Volatile.Write(Me.closeAfterDecryption, True)
+                Volatile.Write(Me.cancelRequested, True)
+                Me.Button_Abort.Enabled = False
+                SyncLock Me.processLock
+                    Dim running As Process = If(Me.cmdProcess, Me.ps3DecProcess)
+                    If running IsNot Nothing AndAlso Not running.HasExited Then
+                        Try
+                            running.Kill(entireProcessTree:=True)
+                        Catch ex As Win32Exception
+                            Me.UpdateStatus($"Could not stop PS3Dec.exe: {ex.Message}", writeToLogFile:=True, TraceEventType.Warning)
+                        Catch ex As InvalidOperationException
+                            ' The process exited before it could be stopped.
+                        End Try
+                    End If
+                End SyncLock
             End If
         End If
 
@@ -149,7 +146,7 @@ Friend NotInheritable Class Form1
         If Me.BackgroundWorker1.IsBusy Then
             Dim btn As Button = DirectCast(sender, Button)
             btn.Enabled = False
-            Me.cancelRequested = True
+            Volatile.Write(Me.cancelRequested, True)
 
             Me.UpdateStatus("Aborting, please wait until the current disc gets decrypted...", writeToLogFile:=False)
         End If
@@ -187,11 +184,17 @@ Friend NotInheritable Class Form1
     Private Sub TableLayoutPanel1_Resize(sender As Object, e As EventArgs) _
     Handles TableLayoutPanel1.Resize
 
-        If Form1.Settings.CompactMode OrElse Me.cmdProcess Is Nothing Then
-            Exit Sub
+        If Form1.Settings.CompactMode Then
+            Return
         End If
 
-        Dim hWnd As IntPtr = Me.cmdProcess.MainWindowHandle
+        Dim hWnd As IntPtr
+        SyncLock Me.processLock
+            If Me.cmdProcess Is Nothing OrElse Me.cmdProcess.HasExited Then
+                Return
+            End If
+            hWnd = Me.cmdProcess.MainWindowHandle
+        End SyncLock
         If hWnd = IntPtr.Zero Then
             Exit Sub
         End If
@@ -208,8 +211,6 @@ Friend NotInheritable Class Form1
         Me.UpdateStatus($"Starting a new decryption procedure...", writeToLogFile:=True)
         Me.ResetProgressBar()
 
-        Me.ClearTempFiles("*")
-
         If Not Me.FetchISOs() OrElse
            Not Me.FetchDecryptionKeys() OrElse
            Not Me.BuildisoAndKeyPairs() OrElse
@@ -223,39 +224,45 @@ Friend NotInheritable Class Form1
         Dim currentIsoIndex As Integer = 0
         Me.UpdateProgressBar(totalIsoCount, 0)
 
-        If Me.isoAndKeyPairs?.Any() Then
-            For Each pair As KeyValuePair(Of FileInfo, FileInfo) In Me.isoAndKeyPairs
-                If Me.cancelRequested Then
-                    Me.BackgroundWorker1.CancelAsync()
-                    e.Cancel = True
-                    Exit For
-                End If
+        Dim failedDiscs As Integer = 0
+        Dim keyUsage As New KeyUsage(Me.isoAndKeyPairs.Values)
+        For Each pair As KeyValuePair(Of FileInfo, FileInfo) In Me.isoAndKeyPairs
+            If Volatile.Read(Me.cancelRequested) Then
+                Exit For
+            End If
 
-                If Not Me.BackgroundWorker1.CancellationPending Then
-                    Me.ProcessDecryption(pair, currentIsoIndex, totalIsoCount)
-                    Me.ClearTempFiles(Path.GetFileNameWithoutExtension(pair.Key.Name))
-                    Me.UpdateProgressBar(totalIsoCount, Interlocked.Increment(currentIsoIndex))
+            currentIsoIndex += 1
+            If Me.ProcessDecryption(pair, currentIsoIndex, totalIsoCount) Then
+                Me.CanDeleteEncryptedISO(pair.Key)
+                If keyUsage.RecordSuccess(pair.Value) Then
+                    Me.CanDeleteDecryptionKey(pair.Value)
                 End If
-            Next
-        End If
+            Else
+                failedDiscs += 1
+            End If
+            Me.UpdateProgressBar(totalIsoCount, currentIsoIndex)
+        Next
+        e.Cancel = Volatile.Read(Me.cancelRequested)
+        e.Result = failedDiscs
     End Sub
 
     Private Sub BackgroundWorker1_RunWorkerCompleted(sender As Object, e As RunWorkerCompletedEventArgs) _
     Handles BackgroundWorker1.RunWorkerCompleted
 
-        If e.Error IsNot Nothing Then
-            If e.Error?.InnerException IsNot Nothing Then
-                Form1.ShowMessageBoxInUIThread(Me, "Unknown error", e.Error.InnerException.Message, MessageBoxIcon.Error)
-            Else
-                Form1.ShowMessageBoxInUIThread(Me, "Unknown error", e.Error.Message, MessageBoxIcon.Error)
-            End If
-        End If
-
-        If e.Cancelled AndAlso Me.cancelRequested Then
+        If Me.closeAfterDecryption Then
+            Me.UpdateStatus("Decryption stopped while closing the program.", writeToLogFile:=True)
+        ElseIf e.Error IsNot Nothing Then
+            Me.UpdateStatus("Decryption procedure failed.", writeToLogFile:=True, TraceEventType.Error)
+            Form1.ShowMessageBoxInUIThread(Me, "Decryption failed", e.Error.GetBaseException().Message, MessageBoxIcon.Error)
+        ElseIf e.Cancelled AndAlso Me.cancelRequested Then
             Me.UpdateStatus("Decryption procedure aborted on demand.", writeToLogFile:=False)
             Form1.ShowMessageBoxInUIThread(Me, My.Application.Info.Title, "Decryption procedure aborted on demand.", MessageBoxIcon.Information)
         ElseIf e.Cancelled Then
-            Me.UpdateStatus("Decryption procedure cancelled due an error.", writeToLogFile:=True, TraceEventType.Stop)
+            Me.UpdateStatus("Decryption procedure cancelled due to an error.", writeToLogFile:=True, TraceEventType.Stop)
+        ElseIf CInt(e.Result) > 0 Then
+            Dim message As String = $"Decryption failed for {CInt(e.Result)} of {Me.isoAndKeyPairs.Count} matched disc(s)."
+            Me.UpdateStatus(message, writeToLogFile:=True, TraceEventType.Warning)
+            Form1.ShowMessageBoxInUIThread(Me, My.Application.Info.Title, message, MessageBoxIcon.Warning)
         Else
             Me.UpdateStatus("Decryption procedure completed.", writeToLogFile:=False)
             Form1.ShowMessageBoxInUIThread(Me, My.Application.Info.Title, "Decryption procedure completed.", MessageBoxIcon.Information)
@@ -272,13 +279,14 @@ Friend NotInheritable Class Form1
         Me.isos = Nothing
         Me.keys = Nothing
         Me.isoAndKeyPairs = Nothing
-        Me.cmdProcess = Nothing
-
         Me.cancelRequested = False
 
         Me.PropertyGrid_Settings.Enabled = True
         Me.Button_StartDecryption.Enabled = True
         Me.Button_Abort.Enabled = False
+        If Me.closeAfterDecryption Then
+            Me.Close()
+        End If
     End Sub
 
 #End Region
@@ -303,7 +311,7 @@ Friend NotInheritable Class Form1
             Return False
         End Try
 
-        If Not Me.isos.Any() Then
+        If Me.isos Is Nothing OrElse Not Me.isos.Any() Then
             Form1.ShowMessageBoxInUIThread(Me, "Error fetching encrypted PS3 disc images", $"Can't find any ISO or ZIP file in the specified directory: '{Form1.Settings.EncryptedPS3DiscsDir}'", MessageBoxIcon.Error)
             Return False
         End If
@@ -329,7 +337,7 @@ Friend NotInheritable Class Form1
             Return False
         End Try
 
-        If Not Me.keys?.Any() Then
+        If Me.keys Is Nothing OrElse Not Me.keys.Any() Then
             Form1.ShowMessageBoxInUIThread(Me, "Error fetching decryption keys", $"Can't find any decryption key files in the specified directory: {Form1.Settings.DecryptionKeysDir}", MessageBoxIcon.Error)
             Return False
         End If
@@ -376,53 +384,12 @@ Friend NotInheritable Class Form1
     End Function
 
     ''' <summary>
-    ''' Validates a PS3 ISO file.
-    ''' </summary>
-    ''' <returns><see langword="True"/> if successful, <see langword="False"/> otherwise.</returns>
-    Private Function ValidatePS3Iso(ByRef refIso As FileInfo, percentage As Integer, currentIsoIndex As Integer, totalIsoCount As Integer) As Boolean
-
-        refIso = Me.UnzipFileIfNecessary(refIso, percentage, currentIsoIndex, totalIsoCount, "PS3 ISO")
-        If refIso Is Nothing Then
-            Return False
-        End If
-
-        Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {refIso.Name} | Validating encrypted PS3 ISO...", writeToLogFile:=True)
-        Try
-            Using isoStream As FileStream = File.OpenRead(refIso.FullName),
-                  cd As New CDReader(isoStream, joliet:=False)
-
-                Dim isExpectedClusterSize As Boolean = cd.ClusterSize = 2048
-
-                Dim existsPS3GAMEDir As Boolean =
-                    cd.Root.GetDirectories("PS3_GAME", SearchOption.TopDirectoryOnly).Length <> 0
-
-                If Not isExpectedClusterSize OrElse
-                   Not existsPS3GAMEDir Then
-                    Form1.ShowMessageBoxInUIThread(Me, "Error validating encrypted PS3 ISO", $"The ISO file is not a PS3 disc image: {refIso.FullName}", MessageBoxIcon.Error)
-                    Return False
-                End If
-            End Using
-
-        Catch ex As Exception
-            Form1.ShowMessageBoxInUIThread(Me, $"Error validating encrypted PS3 PS3 ISO.{Environment.NewLine & Environment.NewLine}File: {refIso.FullName}{Environment.NewLine & Environment.NewLine}Error message: {ex.Message}", ex.Message, MessageBoxIcon.Error)
-            Return False
-        End Try
-
-        Return True
-    End Function
-
-    ''' <summary>
     ''' Validates the PS3Dec.exe file.
     ''' </summary>
     ''' <returns><see langword="True"/> if successful, <see langword="False"/> otherwise.</returns>
     Private Function ValidatePS3DecExe() As Boolean
 
         Me.UpdateStatus("Acquiring PS3Dec.exe file handle...", writeToLogFile:=True)
-        If Not Form1.Settings.PS3DecExeFile.Exists Then
-            Form1.ShowMessageBoxInUIThread(Me, "Error acquiring PS3Dec.exe file handle", $"PS3Dec.exe was not found at: {Form1.Settings.PS3DecExeFile.FullName}", MessageBoxIcon.Error)
-            Return False
-        End If
-
         Try
             Me.ps3DecOpenHandle = Form1.Settings.PS3DecExeFile.Open(FileMode.Open, FileAccess.Read, FileShare.Read)
         Catch ex As Exception
@@ -433,198 +400,179 @@ Friend NotInheritable Class Form1
         Return True
     End Function
 
-    ''' <summary>
-    ''' Processes the decryption of an encrypted PS3 ISO.
-    ''' </summary>
-    Private Sub ProcessDecryption(pair As KeyValuePair(Of FileInfo, FileInfo), currentIsoIndex As Integer, totalIsoCount As Integer)
-
+    ''' <summary>Prepares, decrypts and publishes one disc before allowing its inputs to be deleted.</summary>
+    Private Function ProcessDecryption(pair As KeyValuePair(Of FileInfo, FileInfo), currentIsoIndex As Integer, totalIsoCount As Integer) As Boolean
         Dim percentage As Integer = CInt(currentIsoIndex / totalIsoCount * 100)
+        Dim status As String = $"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {pair.Key.Name}"
+        Dim scratch As DirectoryInfo = Nothing
+        Dim staging As DirectoryInfo = Nothing
 
-        Dim dkeyString As String = Nothing
-        If Not Me.ReadDecryptionKey(pair.Value, dkeyString, percentage, currentIsoIndex, totalIsoCount) Then
-            Exit Sub
-        End If
-
-        Dim refIso As FileInfo = pair.Key
-        Dim sizeString As String = Me.FormatFileSize(refIso.Length, StrFormatByteSizeFlags.RoundToNearest)
-
-        If Not Me.ValidatePS3Iso(refIso, percentage, currentIsoIndex, totalIsoCount) Then
-            Exit Sub
-        End If
-
-        Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {refIso.Name} | Writing decrypted PS3 ISO ({sizeString}) to output directory...", writeToLogFile:=True)
-        If Not Me.EnsureOutputDirectoryExists() Then
-            Exit Sub
-        End If
-
-        Dim drive As DriveInfo = Form1.Settings.DecryptionKeysDir.GetDriveInfo()
-        Dim requiredSizeString As String = Me.FormatFileSize(refIso.Length, StrFormatByteSizeFlags.RoundToNearest)
-        If Not Me.DriveHasFreeSpace(drive, refIso.Length) Then
-            Form1.ShowMessageBoxInUIThread(Me, $"Error writing decrypted PS3 ISO.", $"Drive {drive} requires {requiredSizeString} of free space to write the file.", MessageBoxIcon.Error)
-            Exit Sub
-        End If
-
-        Me.ExecutePS3Dec(pair, refIso, dkeyString, currentIsoIndex, totalIsoCount)
-
-    End Sub
-
-    ''' <summary>
-    ''' Reads and validates the decryption key from a file.
-    ''' </summary>
-    ''' <returns><see langword="True"/> if successful, <see langword="False"/> otherwise.</returns>
-    Private Function ReadDecryptionKey(keyFile As FileInfo, ByRef refKeyString As String, percentage As Integer, currentIsoIndex As Integer, totalIsoCount As Integer) As Boolean
-
-        keyFile = Me.UnzipFileIfNecessary(keyFile, percentage, currentIsoIndex, totalIsoCount, "Decryption key")
-        If keyFile Is Nothing Then
-            Return False
-        End If
-
-        Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {keyFile.Name} | Parsing decryption key file content...", writeToLogFile:=True)
         Try
-            Dim dkeyString As String = File.ReadAllText(keyFile.FullName, Encoding.Default).Trim()
-            If dkeyString.Length <> 32 Then
-                Form1.ShowMessageBoxInUIThread(Me, "Error parsing decryption key file content", $"File: {keyFile.FullName}{Environment.NewLine & Environment.NewLine}Error message: Decryption key has an invalid length of {dkeyString.Length} (it must be 32 character length).", MessageBoxIcon.Error)
-                Return False
+            If IsZip(pair.Key) OrElse IsZip(pair.Value) Then
+                scratch = Directory.CreateTempSubdirectory("PS3QDD-")
             End If
 
-#If (NET7_0_OR_GREATER) Then
-            Dim isHexString As Boolean = dkeyString.All(Function(c As Char) Char.IsAsciiHexDigit(c)) AndAlso (dkeyString.Length Mod 2) = 0 ' is even.
-#Else
-            Dim isHexString As Boolean = StringExtensions.IsHexadecimal(dkeyString)
-#End If
-            If Not isHexString Then
-                Form1.ShowMessageBoxInUIThread(Me, "Error parsing decryption key file content", $"File: {keyFile.FullName}{Environment.NewLine & Environment.NewLine}Error message: Decryption key has not a valid hexadecimal format.", MessageBoxIcon.Error)
-                Return False
+            Me.UpdateStatus($"{status} | Reading decryption key...", writeToLogFile:=True)
+            Dim keyFile As FileInfo = PrepareInput(pair.Value, scratch, "key")
+            Dim key As String = DecryptionFiles.ReadKey(keyFile)
+
+            Me.UpdateStatus($"{status} | Validating encrypted PS3 ISO...", writeToLogFile:=True)
+            Dim isoFile As FileInfo = PrepareInput(pair.Key, scratch, "disc")
+            If Not DecryptionFiles.IsPs3Iso(isoFile) Then
+                Throw New InvalidDataException($"The ISO file is not a PS3 disc image: {isoFile.Name}")
             End If
 
-            refKeyString = dkeyString
+            Dim outputDirectory As DirectoryInfo = Form1.Settings.OutputDir
+            outputDirectory.Create()
+            Dim outputPath As String = Path.Combine(outputDirectory.FullName, isoFile.Name)
+            If Path.Exists(outputPath) Then
+                Throw New IOException($"The output path already exists: {outputPath}")
+            End If
+
+            Dim size As String = Me.FormatFileSize(isoFile.Length, StrFormatByteSizeFlags.RoundToNearest)
+            If GetAvailableSpace(outputDirectory) < isoFile.Length Then
+                Throw New IOException($"The output volume needs {size} of free space to write the decrypted ISO.")
+            End If
+
+            staging = outputDirectory.CreateSubdirectory($".ps3qdd-{Guid.NewGuid():N}")
+            Dim stagedOutput As New FileInfo(Path.Combine(staging.FullName, "disc.iso"))
+            Me.UpdateStatus($"{status} | Writing decrypted PS3 ISO ({size}) to output directory...", writeToLogFile:=True)
+            Me.ExecutePS3Dec(isoFile, key, stagedOutput)
+            DecryptionFiles.PublishOutput(stagedOutput, outputPath)
+            Me.UpdateStatus($"{status} | Decryption completed.", writeToLogFile:=True)
+            Return True
 
         Catch ex As Exception
-            Form1.ShowMessageBoxInUIThread(Me, "Error reading decryption key file", $"File: {keyFile.FullName}{Environment.NewLine & Environment.NewLine}Error message: {ex.Message}", MessageBoxIcon.Error)
+            Dim message As String = $"Disc: {pair.Key.FullName}{Environment.NewLine}Key file: {pair.Value.FullName}{Environment.NewLine}{ex.Message}"
+            If Volatile.Read(Me.closeAfterDecryption) Then
+                Form1.WriteLogEntry(TraceEventType.Warning, message)
+            Else
+                Form1.ShowMessageBoxInUIThread(Me, "Error decrypting PS3 ISO", message, MessageBoxIcon.Error)
+            End If
             Return False
 
+        Finally
+            Me.RemoveWorkingDirectory(staging)
+            Me.RemoveWorkingDirectory(scratch)
         End Try
-
-        Return True
     End Function
 
-    ''' <summary>
-    ''' 
-    ''' </summary>
-    ''' <returns><see langword="True"/> if successful, <see langword="False"/> otherwise.</returns>
-    Private Function EnsureOutputDirectoryExists() As Boolean
-
-        Form1.Settings.OutputDir.Refresh()
-        If Not Form1.Settings.OutputDir.Exists Then
-            Try
-                Form1.Settings.OutputDir.Create()
-            Catch ex As Exception
-                Form1.ShowMessageBoxInUIThread(Me, "Error creating output directory", ex.Message, MessageBoxIcon.Error)
-                Return False
-            End Try
-        End If
-        Return True
+    ''' <summary>Identifies ZIP inputs using the same extension rules as discovery.</summary>
+    Private Shared Function IsZip(file As FileInfo) As Boolean
+        Return file.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase)
     End Function
 
-    Private Sub ExecutePS3Dec(pair As KeyValuePair(Of FileInfo, FileInfo), isoFile As FileInfo, dkeyString As String, currentIsoIndex As Integer, totalIsoCount As Integer)
-
-        Dim currentProcess As Process
-
-        If Not Form1.Settings.CompactMode Then
-            ' Embed a CMD window instance and run PS3Dec.exe inside.
-
-            Me.cmdProcess = New Process()
-            currentProcess = Me.cmdProcess
-            With Me.cmdProcess
-                .StartInfo.FileName = Environment.GetEnvironmentVariable("COMSPEC")
-                .StartInfo.Arguments = $"/C ""(TIMEOUT /T 1 /NOBREAK)>NUL & ""{Form1.Settings.PS3DecExeFile.FullName}"" d key ""{dkeyString}"" ""{isoFile.FullName}"" ""{Form1.Settings.OutputDir.FullName}\{isoFile.Name}"""""
-                .StartInfo.UseShellExecute = True
-                .StartInfo.CreateNoWindow = False
-                .StartInfo.WindowStyle = ProcessWindowStyle.Minimized
-            End With
-            Try
-                Me.cmdProcess.Start()
-            Catch ex As Exception
-                Form1.ShowMessageBoxInUIThread(Me, "Error executing PS3Dec.exe", ex.Message, MessageBoxIcon.Error)
-                Exit Sub
-            End Try
-
-            Dim hWnd As IntPtr = IntPtr.Zero
-            Do Until hWnd <> IntPtr.Zero
-                Thread.Sleep(100)
-                hWnd = Me.cmdProcess.MainWindowHandle
-                If Me.cancelRequested Then
-                    Exit Sub
-                End If
-            Loop
-
-            Dim tb As TextBox = Me.TextBox_PS3Dec_Output
-            tb.Invoke(Sub()
-                          tb.Enabled = False
-                          tb.ResetText()
-
-                          Try
-                              If NativeMethods.User32.SetParent(hWnd, tb.Handle) = IntPtr.Zero Then
-                                  Throw New Win32Exception(Marshal.GetLastWin32Error())
-                              End If
-
-                              If Not NativeMethods.User32.MoveWindow(hWnd, 0, 0, tb.Width, tb.Height, repaint:=True) Then
-                                  Throw New Win32Exception(Marshal.GetLastWin32Error())
-                              End If
-
-                          Catch ex As Exception
-                              Me.TextBox_PS3Dec_Output.Enabled = True
-                              Me.TextBox_PS3Dec_Output.Text = $"Can't embed CMD window. Don't panic, this is an aesthetic error that does not affect the behavior.{Environment.NewLine & Environment.NewLine}Process Id.: {cmdProcess?.Id}, Main Window Handle: {hWnd}{Environment.NewLine & Environment.NewLine}Error message: {ex.Message}"
-
-                          Finally
-                              ' Ensure the CMD window gets visible but also disabled
-                              ' to avoid user interaction and window closure by mistake.
-                              If hWnd <> IntPtr.Zero Then
-                                  NativeMethods.User32.EnableWindow(hWnd, enable:=False)
-                              End If
-                          End Try
-                      End Sub)
-
-            Try
-                Me.cmdProcess.WaitForExit()
-            Catch ex As Exception
-                Form1.ShowMessageBoxInUIThread(Me, "Error executing PS3Dec.exe", ex.Message, MessageBoxIcon.Error)
-                Exit Sub
-            End Try
-
-        Else ' Run PS3Dec.exe directly without embedding a CMD window.
-
-            Me.ps3DecProcess = New Process()
-            currentProcess = Me.ps3DecProcess
-            With Me.ps3DecProcess
-                .StartInfo.FileName = Form1.Settings.PS3DecExeFile.FullName
-                .StartInfo.Arguments = $"d key ""{dkeyString}"" ""{isoFile.FullName}"" ""{Form1.Settings.OutputDir.FullName}\{isoFile.Name}"""
-                .StartInfo.CreateNoWindow = True
-                .StartInfo.RedirectStandardError = True
-            End With
-
-            Try
-                Me.ps3DecProcess.Start()
-                Me.ps3DecProcess.WaitForExit()
-            Catch ex As Exception
-                Form1.ShowMessageBoxInUIThread(Me, "Error executing PS3Dec.exe", ex.Message, MessageBoxIcon.Error)
-                Exit Sub
-            End Try
+    ''' <summary>Extracts ZIP inputs into separate disc and key directories.</summary>
+    Private Shared Function PrepareInput(file As FileInfo, scratch As DirectoryInfo, slot As String) As FileInfo
+        If Not IsZip(file) Then
+            Return file
         End If
 
-        If currentProcess.ExitCode = 0 Then
-            Dim percentage As Integer = CInt(currentIsoIndex / totalIsoCount * 100)
-            Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {isoFile.Name} | Decryption completed.", writeToLogFile:=True)
-            Me.CanDeleteEncryptedISO(pair.Key)
-            Me.CanDeleteDecryptionKey(pair.Value)
+        Dim destination As DirectoryInfo = scratch.CreateSubdirectory(slot)
+        Return DecryptionFiles.ExtractSingleFile(file, destination, AddressOf GetAvailableSpace)
+    End Function
+
+    ''' <summary>Removes the private working directory for one disc.</summary>
+    Private Sub RemoveWorkingDirectory(directory As DirectoryInfo)
+        If directory Is Nothing Then
+            Return
+        End If
+
+        Try
+            directory.Delete(recursive:=True)
+        Catch ex As IOException
+            Form1.WriteLogEntry(TraceEventType.Warning, $"Could not remove temporary directory '{directory.FullName}': {ex.Message}")
+        Catch ex As UnauthorizedAccessException
+            Form1.WriteLogEntry(TraceEventType.Warning, $"Could not remove temporary directory '{directory.FullName}': {ex.Message}")
+        End Try
+    End Sub
+
+    ''' <summary>Runs PS3Dec and propagates process failures before publishing output.</summary>
+    Private Sub ExecutePS3Dec(isoFile As FileInfo, key As String, output As FileInfo)
+        Dim executable As String = Form1.Settings.PS3DecExeFile.FullName
+        Dim compact As Boolean = Form1.Settings.CompactMode
+        Dim startInfo As ProcessStartInfo
+        If compact Then
+            startInfo = DecryptorProcess.CreateDirectStartInfo(executable, key, isoFile.FullName, output.FullName)
         Else
-            If currentProcess.StartInfo.RedirectStandardError Then
-                Dim errorString As String = currentProcess.StandardError.ReadToEnd()
-                Me.UpdateStatus($"PS3Dec.exe failed to decrypt, with process exit code: {currentProcess.ExitCode} and error message: {errorString}", writeToLogFile:=True)
-            Else
-                Me.UpdateStatus($"PS3Dec.exe failed to decrypt, with process exit code: {currentProcess.ExitCode}", writeToLogFile:=True)
-            End If
+            startInfo = New ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) With {
+                .WindowStyle = ProcessWindowStyle.Minimized,
+                .Arguments = "/D /V:OFF /S /C ""(TIMEOUT /T 1 /NOBREAK)>NUL & ""%PS3QDD_EXE%"" d key ""%PS3QDD_KEY%"" ""%PS3QDD_INPUT%"" ""%PS3QDD_OUTPUT%"""""
+            }
+            startInfo.Environment("PS3QDD_EXE") = executable
+            startInfo.Environment("PS3QDD_KEY") = key
+            startInfo.Environment("PS3QDD_INPUT") = isoFile.FullName
+            startInfo.Environment("PS3QDD_OUTPUT") = output.FullName
         End If
+
+        Using process As New Process() With {.StartInfo = startInfo}
+            SyncLock Me.processLock
+                If Volatile.Read(Me.closeAfterDecryption) Then
+                    Throw New OperationCanceledException()
+                End If
+                process.Start()
+                If compact Then
+                    Me.ps3DecProcess = process
+                Else
+                    Me.cmdProcess = process
+                End If
+            End SyncLock
+
+            Dim errors As String = Nothing
+            Try
+                If compact Then
+                    errors = DecryptorProcess.ReadErrorAndWait(process)
+                Else
+                    Try
+                        Dim window As IntPtr = DecryptorProcess.WaitForMainWindow(process, TimeSpan.FromSeconds(3))
+                        If window <> IntPtr.Zero Then
+                            Me.EmbedConsole(window, process.Id)
+                        End If
+                    Finally
+                        process.WaitForExit()
+                    End Try
+                End If
+
+                If process.ExitCode <> 0 Then
+                    Dim message As String = $"PS3Dec.exe exited with code {process.ExitCode}."
+                    If Not String.IsNullOrWhiteSpace(errors) Then
+                        message &= Environment.NewLine & errors.Trim()
+                    End If
+                    Throw New IOException(message)
+                End If
+            Finally
+                SyncLock Me.processLock
+                    Me.cmdProcess = Nothing
+                    Me.ps3DecProcess = Nothing
+                End SyncLock
+            End Try
+        End Using
+    End Sub
+
+    ''' <summary>Attaches the console window when the system exposes its handle.</summary>
+    Private Sub EmbedConsole(window As IntPtr, processId As Integer)
+        Dim tb As TextBox = Me.TextBox_PS3Dec_Output
+        tb.Invoke(Sub()
+                      tb.Enabled = False
+                      tb.ResetText()
+                      Try
+                          Marshal.SetLastPInvokeError(0)
+                          If NativeMethods.User32.SetParent(window, tb.Handle) = IntPtr.Zero Then
+                              Dim errorCode As Integer = Marshal.GetLastPInvokeError()
+                              If errorCode <> 0 Then
+                                  Throw New Win32Exception(errorCode)
+                              End If
+                          End If
+                          If Not NativeMethods.User32.MoveWindow(window, 0, 0, tb.Width, tb.Height, repaint:=True) Then
+                              Throw New Win32Exception(Marshal.GetLastWin32Error())
+                          End If
+                      Catch ex As Win32Exception
+                          tb.Enabled = True
+                          tb.Text = $"Can't embed the CMD window for process {processId}: {ex.Message}"
+                      Finally
+                          NativeMethods.User32.EnableWindow(window, enable:=False)
+                      End Try
+                  End Sub)
     End Sub
 
     Private Sub CanDeleteEncryptedISO(iso As FileInfo)
@@ -651,108 +599,12 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
-    Private Sub ClearTempFiles(fileNamePattern As String)
-        Dim dir As New DirectoryInfo(Me.tempFolderPath)
-        If Not dir.Exists Then
-            Return
-        End If
-
-        Me.UpdateStatus("Clearing temp files...", writeToLogFile:=False)
-        For Each file As FileInfo In dir.GetFiles($"{fileNamePattern}.*", SearchOption.TopDirectoryOnly)
-            Try
-                file.Delete()
-            Catch ex As Exception
-                ' Ignore.
-            End Try
-        Next file
-    End Sub
-
-    ''' <summary>
-    ''' If the source file is a zip archive, unzips it to the temporary folder (<see cref="Form1.tempFolderPath"/>).
-    ''' </summary>
-    ''' <returns>
-    ''' If the source file is a zip archive, returns a <see cref="FileInfo"/> pointing to the unzipped file.
-    ''' Otherwise, returns the source <see cref="FileInfo"/>.
-    ''' </returns>
-    Private Function UnzipFileIfNecessary(file As FileInfo, percentage As Integer, currentIsoIndex As Integer, totalIsoCount As Integer, additionalStatusInfoString As String) As FileInfo
-
-        If Not file.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) Then
-            Return file
-        End If
-
-        Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {file.Name} | Validating zip archive ({additionalStatusInfoString})...", writeToLogFile:=True)
-        If Not Me.ValidateZipArchive(file) Then
-            Return Nothing
-        End If
-
-        Me.UpdateStatus($"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {file.Name} | Unzipping file ({additionalStatusInfoString})...", writeToLogFile:=True)
-        Try
-            Dim drive As DriveInfo = New DirectoryInfo(tempFolderPath).GetDriveInfo()
-            Const safetyExtraSize As Long = CLng(1024 ^ 2) * 300 ' 300 MB
-            Dim requiredSizeString As String = Me.FormatFileSize(file.Length + safetyExtraSize, StrFormatByteSizeFlags.RoundToNearest)
-            If Not Me.DriveHasFreeSpace(drive, file.Length) Then
-                Form1.ShowMessageBoxInUIThread(Me, $"Error extracting zip archive.", $"Drive {drive} requires {requiredSizeString} of free space to extract the zip archive.", MessageBoxIcon.Error)
-                Return Nothing
-            End If
-
-            Using archive As ZipArchive = ZipFile.OpenRead(file.FullName)
-
-                Dim entry As ZipArchiveEntry = archive.Entries.Single()
-                Dim destinationPath As String = Path.Combine(Me.tempFolderPath, entry.Name)
-                Dim unzippedFile As New FileInfo(destinationPath)
-
-                If Not Directory.Exists(Me.tempFolderPath) Then
-                    Directory.CreateDirectory(Me.tempFolderPath)
-                End If
-
-                entry.ExtractToFile(unzippedFile.FullName, overwrite:=True)
-                unzippedFile.Refresh()
-                Return unzippedFile
-            End Using
-
-        Catch ex As Exception
-            Form1.ShowMessageBoxInUIThread(Me, $"Error extracting zip archive.", ex.Message, MessageBoxIcon.Error)
-
-        End Try
-
-        Return Nothing
-
-    End Function
-
-    ''' <summary>
-    ''' Validates whether the specified file is a zip archive, 
-    ''' and whether the zip archive only contains a single file.
-    ''' </summary>
-    ''' <returns><see langword="True"/> if successful, <see langword="False"/> otherwise.</returns>
-    Private Function ValidateZipArchive(file As FileInfo) As Boolean
-
-        Try
-            Using archive As ZipArchive = ZipFile.OpenRead(file.FullName)
-                Select Case archive.Entries.Count
-                    Case 1
-                        Return True
-                    Case 0
-                        Form1.ShowMessageBoxInUIThread(Me, $"Error validating zip archive.", $"The zip archive is empty: {file.FullName}", MessageBoxIcon.Error)
-                        Return False
-                    Case Else
-                        Form1.ShowMessageBoxInUIThread(Me, $"Error validating zip archive.", $"The zip archive contains more than one file: {file.FullName}", MessageBoxIcon.Error)
-                        Return False
-                End Select
-            End Using
-
-        Catch ex As InvalidDataException
-            Return False
-
-        Catch ex As Exception
-            Form1.ShowMessageBoxInUIThread(Me, $"Error validating zip archive.", ex.Message, MessageBoxIcon.Error)
-            Return False
-
-        End Try
-
-    End Function
-
     Private Sub UpdateStatus(statusText As String, writeToLogFile As Boolean, Optional eventType As TraceEventType = TraceEventType.Information)
-        Me.ToolStripStatusLabel1.Text = statusText
+        If Me.InvokeRequired Then
+            Me.Invoke(Sub() Me.ToolStripStatusLabel1.Text = statusText)
+        Else
+            Me.ToolStripStatusLabel1.Text = statusText
+        End If
         If writeToLogFile Then
             Form1.WriteLogEntry(eventType, statusText)
         End If
@@ -763,7 +615,8 @@ Friend NotInheritable Class Form1
             Return
         End If
 
-        Form1.logFileWriter = New StreamWriter(Form1.Settings.LogFile.FullName, append:=Form1.Settings.LogAppendMode, encoding:=Encoding.UTF8, bufferSize:=1024) With {.AutoFlush = True}
+        Dim writer As New StreamWriter(Form1.Settings.LogFile.FullName, append:=Form1.Settings.LogAppendMode, encoding:=Encoding.UTF8, bufferSize:=1024) With {.AutoFlush = True}
+        Form1.logFileWriter = TextWriter.Synchronized(writer)
         Form1.logFileWriter.WriteLine(String.Format("          Log Date: {0}          ", Date.Now.Date.ToShortDateString()))
         Form1.logFileWriter.WriteLine("=========================================")
         Form1.logFileWriter.WriteLine()
@@ -782,16 +635,19 @@ Friend NotInheritable Class Form1
     End Sub
 
     Private Sub DeinitializeLogger()
-        If Not Form1.Settings.LogEnabled OrElse Form1.logFileWriter Is Nothing Then
+        If Form1.logFileWriter Is Nothing Then
             Return
         End If
 
         Try
-            Form1.logFileWriter.WriteLine("End of log session.")
-            Form1.logFileWriter.WriteLine()
-            Form1.logFileWriter.Close()
-        Catch ex As Exception
-            ' Ignore.
+            Using writer As TextWriter = Form1.logFileWriter
+                writer.WriteLine("End of log session.")
+                writer.WriteLine()
+            End Using
+        Catch ex As IOException
+            ' The application is closing even if the log cannot be written.
+        Finally
+            Form1.logFileWriter = Nothing
         End Try
     End Sub
 
@@ -880,21 +736,29 @@ Friend NotInheritable Class Form1
     End Sub
 
 
-    Public Function DriveHasFreeSpace(drive As DriveInfo, requiredSpaceInBytes As Long) As Boolean
-
-        If drive.IsReady Then
-            Dim freeSpace As Long = drive.AvailableFreeSpace
-            Return freeSpace > requiredSpaceInBytes
-        Else
-            Return False
+    ''' <summary>Queries the caller's free space on the volume that contains the actual directory.</summary>
+    Private Shared Function GetAvailableSpace(directory As DirectoryInfo) As Long
+        Dim available As Long
+        Dim directoryPath As String = directory.FullName
+        If Not Path.EndsInDirectorySeparator(directoryPath) Then
+            directoryPath &= Path.DirectorySeparatorChar
         End If
+        If Not GetDiskFreeSpaceEx(directoryPath, available, IntPtr.Zero, IntPtr.Zero) Then
+            Throw New Win32Exception(Marshal.GetLastWin32Error())
+        End If
+        Return available
+    End Function
 
+    ''' <summary>Retrieves the available bytes for a directory on its containing volume.</summary>
+    <DllImport("kernel32.dll", EntryPoint:="GetDiskFreeSpaceExW", CharSet:=CharSet.Unicode, ExactSpelling:=True, SetLastError:=True)>
+    Private Shared Function GetDiskFreeSpaceEx(directoryName As String, ByRef availableBytes As Long,
+                                               totalBytes As IntPtr, totalFreeBytes As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
     End Function
 
     Private Function FormatFileSize(bytes As Long, flags As StrFormatByteSizeFlags) As String
 
-        Dim buffer As New StringBuilder(8, 16)
-        Dim result As Integer = NativeMethods.StrFormatByteSizeEx(CULng(bytes), flags, buffer, 16)
+        Dim buffer As New StringBuilder(16)
+        Dim result As Integer = NativeMethods.StrFormatByteSizeEx(CULng(bytes), flags, buffer, CUInt(buffer.Capacity))
         If result <> 0 Then ' HResult.S_OK
             Marshal.ThrowExceptionForHR(result)
         End If
@@ -906,15 +770,3 @@ Friend NotInheritable Class Form1
 #End Region
 
 End Class
-
-
-Module FileSystemInfoExtensions
-    <System.Runtime.CompilerServices.Extension>
-    Public Function GetDriveInfo(fsi As IO.FileSystemInfo) As DriveInfo
-
-        ArgumentNullException.ThrowIfNull(fsi, NameOf(fsi))
-
-        Dim driveName As String = Path.GetPathRoot(fsi.FullName)
-        Return New DriveInfo(driveName)
-    End Function
-End Module

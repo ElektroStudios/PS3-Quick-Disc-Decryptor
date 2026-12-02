@@ -1,6 +1,17 @@
 ﻿# PS3 Quick Disc Decryptor Change Log 📋
 
-## v1.3.2 *(current)* 🆕
+## v1.3.3 *(current)* 🆕
+#### 🌟 Improvements:
+    • Added a VB.NET xUnit v3 regression test project covering malformed inputs, disk space, output collisions, key reuse and process failures.
+#### 🛠️ Fixes:
+    • ZIP extraction now checks uncompressed size and CRC, rejects invalid file names and isolates each disc and key in its own temporary directory.
+    • Output space is checked on the destination volume. Decrypted images are published only after PS3Dec succeeds and never overwrite existing files.
+    • Encrypted inputs are deleted only after a result is published. Shared keys are retained until every disc that needs them succeeds.
+    • Fixed a compact-mode deadlock on large PS3Dec error output and a regular-mode hang when the console window is unavailable.
+    • Failed discs are reported in the batch result. Closing during decryption waits for the worker to clean up temporary files.
+    • Status updates are dispatched on the UI thread, and the file-size formatter uses the actual native buffer capacity.
+
+## v1.3.2 🔄
 #### 🛠️ Fixes:
     • Widow size and location were not restored when the program is minimized and gets closed.
 
