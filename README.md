@@ -202,9 +202,11 @@ This work is distributed for educational purposes and without any profit motive.
 
 This work relies on the following resources: 
 
- - [al3xtjames's PS3Dec](https://github.com/al3xtjames/PS3Dec)
+ - [PS3Dec r5](https://github.com/al3xtjames/PS3Dec) — originally written by red_meryl; the modified source is mirrored by al3xtjames.
+ - [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) — cryptographic library used by the modified PS3Dec r5 source.
  - [DiscUtils](https://github.com/discutils/discutils)
- - [WinCopies Windows API Code Pack](https://wincopies.com/windows_api_codepack/)
+ - [Windows API Code Pack for Microsoft .NET Framework](https://github.com/contre/Windows-API-Code-Pack-1.1) ([Microsoft-WindowsAPICodePack-Shell](https://www.nuget.org/packages/Microsoft-WindowsAPICodePack-Shell/1.1.5)) — Windows Shell integration.
+ - [System.IO.Hashing](https://www.nuget.org/packages/System.IO.Hashing) — hashing utilities used by the decryption core.
  - [Redump Disc Preservation Project's PS3 resources](http://redump.org/discs/system/ps3/)
 
 🤔 Some PS3Dec GUI alternatives to my program that you would try:
