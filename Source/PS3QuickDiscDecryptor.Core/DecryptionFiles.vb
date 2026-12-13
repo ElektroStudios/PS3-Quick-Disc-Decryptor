@@ -10,10 +10,13 @@ Imports System.Text
 Imports DiscUtils.Iso9660
 
 ''' <summary>Validates and prepares disc and key files for PS3Dec.</summary>
-Friend Module DecryptionFiles
+Public Module DecryptionFiles
 
     ''' <summary>Reads a 16-byte key represented by 32 ASCII hexadecimal digits.</summary>
-    Friend Function ReadKey(file As FileInfo) As String
+    ''' <param name="file">The file containing the key text.</param>
+    ''' <returns>The 32 hexadecimal characters from the file.</returns>
+    ''' <exception cref="InvalidDataException">The file does not contain exactly 32 hexadecimal characters apart from surrounding whitespace.</exception>
+    Public Function ReadKey(file As FileInfo) As String
         Const keyLength As Integer = 32
         Dim key As New StringBuilder(keyLength)
 
@@ -46,7 +49,9 @@ Friend Module DecryptionFiles
     End Function
 
     ''' <summary>Checks the logical block size and required root directory of an ISO image.</summary>
-    Friend Function IsPs3Iso(file As FileInfo) As Boolean
+    ''' <param name="file">The ISO image to inspect.</param>
+    ''' <returns>True if the image has the expected block size and PS3_GAME root directory.</returns>
+    Public Function IsPs3Iso(file As FileInfo) As Boolean
         Using stream As FileStream = file.OpenRead(),
               image As New CDReader(stream, joliet:=False)
             Return image.ClusterSize = 2048 AndAlso
@@ -55,7 +60,14 @@ Friend Module DecryptionFiles
     End Function
 
     ''' <summary>Extracts the sole ZIP payload under a fixed name and returns the original leaf as metadata.</summary>
-    Friend Function ExtractSingleFile(file As FileInfo, destination As DirectoryInfo,
+    ''' <param name="file">The ZIP archive to read.</param>
+    ''' <param name="destination">The private directory for the temporary payload.</param>
+    ''' <param name="getAvailableSpace">Gets the available bytes on the destination volume.</param>
+    ''' <param name="originalName">Receives the validated original entry name on success.</param>
+    ''' <returns>The payload written under an application-controlled temporary name.</returns>
+    ''' <exception cref="InvalidDataException">The archive does not contain one valid payload or its integrity check fails.</exception>
+    ''' <exception cref="IOException">The destination has insufficient space or cannot be written safely.</exception>
+    Public Function ExtractSingleFile(file As FileInfo, destination As DirectoryInfo,
                                       getAvailableSpace As Func(Of DirectoryInfo, Long),
                                       Optional ByRef originalName As String = Nothing) As FileInfo
         Using archive As ZipArchive = ZipFile.OpenRead(file.FullName)
@@ -97,6 +109,8 @@ Friend Module DecryptionFiles
     End Function
 
     ''' <summary>Rejects names that cannot safely identify a regular file on Windows.</summary>
+    ''' <param name="fileName">The file name to validate.</param>
+    ''' <exception cref="InvalidDataException">The name contains invalid characters or identifies a reserved Windows device.</exception>
     Private Sub ValidateArchiveFileName(fileName As String)
         Const invalidCharacters As String = "<>:""/\|?*"
         If fileName.Length = 0 OrElse fileName.EndsWith("."c) OrElse fileName.EndsWith(" "c) Then
@@ -122,6 +136,11 @@ Friend Module DecryptionFiles
     End Sub
 
     ''' <summary>Copies the declared payload length and verifies its CRC before use.</summary>
+    ''' <param name="input">The decompressed entry stream.</param>
+    ''' <param name="output">The stream that receives the payload.</param>
+    ''' <param name="length">The expected number of uncompressed bytes.</param>
+    ''' <param name="expectedCrc">The CRC-32 value recorded in the archive.</param>
+    ''' <exception cref="InvalidDataException">The stream length or computed CRC differs from the expected value.</exception>
     Private Sub CopyZipPayload(input As Stream, output As Stream, length As Long, expectedCrc As UInteger)
         Dim buffer(81919) As Byte
         Dim checksum As New Crc32()
@@ -144,7 +163,11 @@ Friend Module DecryptionFiles
     End Sub
 
     ''' <summary>Resolves a validated output name to a direct child of the configured output directory.</summary>
-    Friend Function GetOutputPath(directory As DirectoryInfo, fileName As String) As String
+    ''' <param name="directory">The destination directory for published images.</param>
+    ''' <param name="fileName">The proposed output file name.</param>
+    ''' <returns>The full path of a direct child in the destination directory.</returns>
+    ''' <exception cref="InvalidDataException">The file name is invalid or does not resolve to a direct child.</exception>
+    Public Function GetOutputPath(directory As DirectoryInfo, fileName As String) As String
         ValidateArchiveFileName(fileName)
         Dim parent As String = Path.TrimEndingDirectorySeparator(directory.FullName)
         Dim candidate As String = Path.GetFullPath(Path.Combine(parent, fileName))
@@ -155,7 +178,10 @@ Friend Module DecryptionFiles
     End Function
 
     ''' <summary>Publishes a nonempty result without overwriting an existing file.</summary>
-    Friend Sub PublishOutput(staged As FileInfo, destination As String)
+    ''' <param name="staged">The staged process output.</param>
+    ''' <param name="destination">The final path, which must be unoccupied.</param>
+    ''' <exception cref="IOException">The staged output is missing or empty, or the final file cannot be moved without overwriting.</exception>
+    Public Sub PublishOutput(staged As FileInfo, destination As String)
         staged.Refresh()
         If Not staged.Exists OrElse staged.Length = 0 Then
             Throw New IOException("PS3Dec.exe did not produce a nonempty decrypted ISO.")

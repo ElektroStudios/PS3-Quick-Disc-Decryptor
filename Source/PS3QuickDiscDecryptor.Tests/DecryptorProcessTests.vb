@@ -14,6 +14,8 @@ Imports Xunit
 <Trait("Category", "General")>
 Public NotInheritable Class DecryptorProcessTests
 
+    ''' <summary>Verifies that an oversized error stream drains without losing the initial diagnostic.</summary>
+    ''' <returns>A task that completes after the process has terminated.</returns>
     <Fact>
     Public Async Function CompactModeDrainsMoreThanAPipeBufferAndRetainsFailureDetails() As Task
         Const marker As String = "START OF ERROR"
@@ -37,6 +39,7 @@ Public NotInheritable Class DecryptorProcessTests
         End Using
     End Function
 
+    ''' <summary>Verifies that polling returns after the child exits without a native window.</summary>
     <Fact>
     Public Sub ConsolePollingReturnsWhenTheProcessExitsWithoutAWindow()
         Using process As Process = Process.Start(ShellCommand("exit 7", "exit 7"))
@@ -46,6 +49,7 @@ Public NotInheritable Class DecryptorProcessTests
         End Using
     End Sub
 
+    ''' <summary>Verifies that waiting for a console window does not terminate the child.</summary>
     <Fact>
     Public Sub ConsolePollingTimesOutWithoutKillingAProcessThatHasNoWindow()
         Using process As Process = Process.Start(ShellCommand("Start-Sleep -Seconds 30", "exec sleep 30"))
@@ -61,6 +65,7 @@ Public NotInheritable Class DecryptorProcessTests
         End Using
     End Sub
 
+    ''' <summary>Verifies that direct invocation keeps arguments separate from shell syntax.</summary>
     <Fact>
     Public Sub DirectArgumentsPreservePathsWithSpacesAndCommandShellCharacters()
         Const input As String = "C:\Disc Images\100% (A&B)!.iso"
@@ -72,7 +77,10 @@ Public NotInheritable Class DecryptorProcessTests
         Assert.False(startInfo.UseShellExecute)
     End Sub
 
-    ''' <summary>Runs a short OS-specific command without exposing a console window.</summary>
+    ''' <summary>Builds a shell invocation for the current test platform.</summary>
+    ''' <param name="windowsCommand">The command used in the Windows test.</param>
+    ''' <param name="unixCommand">The command used in the Unix test.</param>
+    ''' <returns>The launch configuration for the synthetic process.</returns>
     Private Shared Function ShellCommand(windowsCommand As String, unixCommand As String) As ProcessStartInfo
         Dim startInfo As New ProcessStartInfo() With {
             .CreateNoWindow = True,

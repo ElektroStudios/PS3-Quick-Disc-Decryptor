@@ -1,0 +1,94 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="WindowSurface" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DialogSurface" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DialogFooterSurface" Color="#F2F4F7" />
+            <SolidColorBrush x:Key="OutputSurface" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ProgressOutline" Color="#8B949E" />
+            <SolidColorBrush x:Key="ProgressTrack" Color="#E9EBEE" />
+            <SolidColorBrush x:Key="SectionDivider" Color="#C7CBD0" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="WindowTone">#25282C</Color>
+            <Color x:Key="DialogTone">#30343A</Color>
+            <Color x:Key="DialogFooterTone">#272B30</Color>
+            <Color x:Key="OutputTone">#202429</Color>
+            <Color x:Key="FieldTone">#1A1E22</Color>
+            <Color x:Key="FieldHoverTone">#21262B</Color>
+            <Color x:Key="OutlineTone">#515963</Color>
+            <Color x:Key="HoverOutlineTone">#69737F</Color>
+            <Color x:Key="FocusTone">#83A9D2</Color>
+            <Color x:Key="DisabledOutlineTone">#3C424A</Color>
+            <Color x:Key="DisabledSurfaceTone">#2B3035</Color>
+            <Color x:Key="TextTone">#E3E7EB</Color>
+            <Color x:Key="MutedTone">#9099A3</Color>
+            <Color x:Key="ButtonTone">#343A42</Color>
+            <Color x:Key="ButtonHoverTone">#414954</Color>
+            <Color x:Key="ButtonPressedTone">#2A3038</Color>
+            <Color x:Key="ScrollbarGlyphTone">#A9B2BD</Color>
+            <SolidColorBrush x:Key="WindowSurface" Color="{StaticResource WindowTone}" />
+            <SolidColorBrush x:Key="DialogSurface" Color="{StaticResource DialogTone}" />
+            <SolidColorBrush x:Key="DialogFooterSurface" Color="{StaticResource DialogFooterTone}" />
+            <SolidColorBrush x:Key="OutputSurface" Color="{StaticResource OutputTone}" />
+            <SolidColorBrush x:Key="ProgressOutline" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="ProgressTrack" Color="{StaticResource FieldTone}" />
+            <SolidColorBrush x:Key="SectionDivider" Color="{StaticResource DisabledOutlineTone}" />
+            <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="SystemControlTransientBackgroundBrush" Color="{StaticResource DialogTone}" />
+            <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="{StaticResource MutedTone}" />
+            <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource FieldTone}" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource FieldHoverTone}" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource FieldTone}" />
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{StaticResource WindowTone}" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource HoverOutlineTone}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource FocusTone}" />
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="{StaticResource DisabledOutlineTone}" />
+            <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource ButtonTone}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource ButtonHoverTone}" />
+            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource ButtonPressedTone}" />
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource DisabledSurfaceTone}" />
+            <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="{StaticResource MutedTone}" />
+            <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource HoverOutlineTone}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="{StaticResource DisabledOutlineTone}" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource ButtonTone}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource ButtonHoverTone}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource ButtonPressedTone}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="{StaticResource DisabledSurfaceTone}" />
+            <SolidColorBrush x:Key="ComboBoxForeground" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ComboBoxForegroundFocusedPressed" Color="{StaticResource TextTone}" />
+            <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="{StaticResource MutedTone}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource HoverOutlineTone}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="{StaticResource DisabledOutlineTone}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="{StaticResource FocusTone}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource DialogTone}" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="{StaticResource FieldTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="{StaticResource FieldHoverTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" Color="{StaticResource ButtonPressedTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled" Color="{StaticResource WindowTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource HoverOutlineTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" Color="{StaticResource OutlineTone}" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" Color="{StaticResource DisabledOutlineTone}" />
+            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="{StaticResource FieldTone}" />
+            <Color x:Key="ScrollBarThumbBackgroundColor">#66717E</Color>
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="{StaticResource ScrollbarGlyphTone}" />
+            <SolidColorBrush x:Key="ScrollBarButtonArrowForegroundPointerOver" Color="{StaticResource TextTone}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

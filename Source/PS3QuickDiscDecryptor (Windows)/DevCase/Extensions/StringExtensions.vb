@@ -25,8 +25,8 @@ Namespace DevCase.Extensions.StringExtensions
         ''' </code>
         ''' </example>
         '''
-        ''' <param name="sender">
-        ''' The source character.
+        ''' <param name="value">
+        ''' The string to validate.
         ''' </param>
         '''
         ''' <returns>

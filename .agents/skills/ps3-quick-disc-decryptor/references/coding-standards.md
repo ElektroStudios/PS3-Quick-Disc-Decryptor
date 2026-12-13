@@ -117,6 +117,12 @@ Option Infer Off
 
 ## 5. Desktop and WinForms projects (only when applicable)
 
+### Avalonia desktop
+
+- Use AXAML and the existing C# code-behind for UI changes. Follow neighboring C# formatting, nullable annotations and English XML documentation. Keep designer mode free of runtime side effects and consolidate theme values in the existing palette.
+- Treat Avalonia controls, dialogs and layout as dispatcher-owned. Move batch work off the UI thread and marshal control updates back. Keep Windows-native calls behind platform guards in `PlatformServices.cs`.
+- Check the applicable platform contracts in [UI, settings and interop](ui-settings-and-interop.md). The WinForms-specific handle lifecycle, designer conventions and progress-color guidance below apply to legacy work only.
+
 ### Responsiveness and input
 
 - Keep the UI responsive: long I/O or CPU work never runs on the UI thread. Respect control thread affinity, cancellation, disposal, and STA/COM requirements.

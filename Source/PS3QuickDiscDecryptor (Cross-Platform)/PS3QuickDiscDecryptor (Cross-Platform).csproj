@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>2.0</Version>
+    <LegacyProjectDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', 'PS3QuickDiscDecryptor (Windows)'))</LegacyProjectDirectory>
+    <ApplicationIcon>$(LegacyProjectDirectory)Resources/App_icon.ico</ApplicationIcon>
+    <AvaloniaVersion>11.3.23</AvaloniaVersion>
+  </PropertyGroup>
+  <!-- Use the SDK host's RID for ordinary Release builds on Windows and Linux. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == '' and
+                            ($(NETCoreSdkPortableRuntimeIdentifier.StartsWith('win-')) or $(NETCoreSdkPortableRuntimeIdentifier.StartsWith('linux-')))">
+    <RuntimeIdentifier>$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <DefineConstants>$(DefineConstants);PS3QDD_WIN32</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('linux-'))">
+    <DefineConstants>$(DefineConstants);PS3QDD_X11</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <PackageReference Include="Avalonia.Win32" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('linux-'))">
+    <PackageReference Include="Avalonia.X11" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="!$(RuntimeIdentifier.StartsWith('win-')) and !$(RuntimeIdentifier.StartsWith('linux-'))">
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <ProjectReference Include="../PS3QuickDiscDecryptor.Core/PS3QuickDiscDecryptor.Core.vbproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="GitHubMark.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <AvaloniaResource Include="$([MSBuild]::NormalizePath('$(LegacyProjectDirectory)', 'Resources', 'Form_icon.ico'))" Link="Assets/Form_icon.ico" />
+    <None Include="$(LegacyProjectDirectory)Encrypted/_Delete me.txt" Link="Encrypted/_Delete me.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="$(LegacyProjectDirectory)Keys/_Delete me.txt" Link="Keys/_Delete me.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="$(LegacyProjectDirectory)Decrypted/_Delete me.txt" Link="Decrypted/_Delete me.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="$(LegacyProjectDirectory)PS3Dec.exe" Link="PS3Dec.exe" Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-'))" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

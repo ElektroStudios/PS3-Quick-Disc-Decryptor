@@ -1,0 +1,138 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PS3QuickDiscDecryptor.Desktop.MainWindow"
+        Title="PS3 Quick Disc Decryptor" Icon="/Assets/Form_icon.ico"
+        Width="800" Height="620" MinWidth="670"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="ButtonIcons.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid x:Name="MainLayout" RowDefinitions="Auto,*,Auto" Margin="16">
+        <StackPanel x:Name="SettingsPanel" Spacing="7">
+            <TextBlock Text="Resources" FontWeight="SemiBold" />
+            <Grid x:Name="ResourceOptions" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto"
+                  ColumnSpacing="10" RowSpacing="6">
+                <Label Grid.Row="0" Content="Encrypted PS3 disc images" Target="{Binding #ImagesPath}" />
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="ImagesPath"
+                         Watermark="Path to ISO or ZIP folder" AutomationProperties.Name="Encrypted PS3 disc images" />
+                <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" Click="BrowseImages"
+                        AutomationProperties.Name="Browse encrypted PS3 disc images">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource BrowseIcon}" Width="16" Height="16" />
+                        <TextBlock Text="Browse…" />
+                    </StackPanel>
+                </Button>
+                <Label Grid.Row="1" Content="Decryption keys" Target="{Binding #KeysPath}" />
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="KeysPath"
+                         Watermark="Path to DKEY, TXT or ZIP folder" AutomationProperties.Name="Decryption keys" />
+                <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" Click="BrowseKeys"
+                        AutomationProperties.Name="Browse decryption keys">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource BrowseIcon}" Width="16" Height="16" />
+                        <TextBlock Text="Browse…" />
+                    </StackPanel>
+                </Button>
+                <Label Grid.Row="2" Content="Output directory" Target="{Binding #OutputPath}" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="OutputPath" AutomationProperties.Name="Output directory" />
+                <Button Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" Click="BrowseOutput"
+                        AutomationProperties.Name="Browse output directory">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource BrowseIcon}" Width="16" Height="16" />
+                        <TextBlock Text="Browse…" />
+                    </StackPanel>
+                </Button>
+                <Label Grid.Row="3" Content="PS3Dec executable" Target="{Binding #ExecutablePath}" />
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="ExecutablePath"
+                         Watermark="Path to a compatible PS3Dec executable" AutomationProperties.Name="PS3Dec executable" />
+                <Button Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch" Click="BrowseExecutable"
+                        AutomationProperties.Name="Browse PS3Dec executable">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource BrowseIcon}" Width="16" Height="16" />
+                        <TextBlock Text="Browse…" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Separator Margin="0,2" />
+            <TextBlock Text="Clean up" FontWeight="SemiBold" />
+            <WrapPanel x:Name="CleanupOptions">
+                <CheckBox x:Name="DeleteImages" Content="Delete disc images after decryption" Margin="0,0,14,0"
+                          ToolTip.Tip="Permanently deletes the original ISO or ZIP after successful decryption." />
+                <CheckBox x:Name="DeleteKeys" Content="Delete keys after use"
+                          ToolTip.Tip="Permanently deletes the original key or ZIP after all matching discs succeed." />
+            </WrapPanel>
+            <Separator Margin="0,2" />
+            <TextBlock Text="User interface" FontWeight="SemiBold" />
+            <StackPanel x:Name="InterfaceOptions" Orientation="Horizontal" Spacing="8">
+                <Label Content="Theme" VerticalAlignment="Center" Target="{Binding #ThemeChoice}" />
+                <ComboBox x:Name="ThemeChoice" MinWidth="84" SelectedIndex="0" SelectionChanged="ThemeChanged"
+                          AutomationProperties.Name="Theme" VerticalAlignment="Center">
+                    <ComboBoxItem Content="Light" />
+                    <ComboBoxItem Content="Dark" />
+                </ComboBox>
+                <CheckBox x:Name="CompactMode" Content="Compact mode" IsCheckedChanged="CompactModeChanged"
+                          VerticalAlignment="Center" />
+                <CheckBox x:Name="RememberGeometry" Content="Restore size and position" VerticalAlignment="Center" />
+                <CheckBox x:Name="RememberSettings" Content="Save current settings" VerticalAlignment="Center" />
+            </StackPanel>
+            <Separator Margin="0,2" />
+            <TextBlock Text="Logging" FontWeight="SemiBold" />
+            <Grid x:Name="LoggingOptions" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Label Content="Log file" Target="{Binding #LogPath}" />
+                <TextBox Grid.Column="1" x:Name="LogPath" IsReadOnly="True" AutomationProperties.Name="Log file" />
+                <CheckBox Grid.Column="2" x:Name="LogEnabled" Content="Enabled" />
+                <CheckBox Grid.Column="3" x:Name="LogAppend" Content="Append" />
+            </Grid>
+        </StackPanel>
+        <Grid Grid.Row="1" x:Name="ConsolePanel" RowDefinitions="Auto,*" RowSpacing="5" MinHeight="112" Margin="0,10,0,0">
+            <TextBlock Text="PS3Dec output" FontWeight="SemiBold" />
+            <TextBox Grid.Row="1" x:Name="ConsoleOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                     FontFamily="monospace" Background="{DynamicResource OutputSurface}" AutomationProperties.Name="PS3Dec output" ScrollViewer.AllowAutoHide="False"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        </Grid>
+        <Grid Grid.Row="2" x:Name="Footer" RowDefinitions="Auto,Auto" RowSpacing="9" Margin="0,10,0,0">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <UniformGrid Columns="2" ColumnSpacing="8">
+                    <Button x:Name="StartButton" MinWidth="156" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="StartBatch"
+                            AutomationProperties.Name="Start Decryption">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource StartIcon}" Width="16" Height="16" />
+                            <AccessText Text="_Start Decryption" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="AbortButton" MinWidth="156" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            IsEnabled="False" Click="AbortBatch" AutomationProperties.Name="Abort">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource AbortIcon}" Width="16" Height="16" />
+                            <AccessText Text="_Abort" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+                <ProgressBar Grid.Column="1" x:Name="BatchProgress" Height="24" VerticalAlignment="Center"
+                             Background="{DynamicResource ProgressTrack}" BorderBrush="{DynamicResource ProgressOutline}" BorderThickness="1"
+                             AutomationProperties.Name="Batch progress" />
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock x:Name="StatusText" Text="Ready."
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"
+                           ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                <Button Grid.Column="1" x:Name="RestoreButton" Click="RestoreDefaults"
+                        AutomationProperties.Name="Restore default settings">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource RestoreIcon}" Width="16" Height="16" />
+                        <TextBlock Text="Restore default settings" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Click="OpenRepository" Theme="{StaticResource RepositoryLinkButton}"
+                        ToolTip.Tip="Open repository on GitHub" AutomationProperties.Name="Open repository on GitHub"
+                        VerticalAlignment="Center">
+                    <PathIcon Data="{StaticResource GitHubIcon}" Foreground="{DynamicResource GitHubIconBrush}"
+                              Width="18" Height="18" />
+                </Button>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

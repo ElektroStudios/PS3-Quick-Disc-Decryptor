@@ -1,13 +1,16 @@
-# Repository baseline and architecture
+# Repository architecture
 
-Inspected main commit `971e0258d65b773f9d0d02e2817e143f445fc824` (49 commit messages including bodies). The supplied archive matches all 30 compared remote text blobs, allowing CRLF-to-LF normalization. Version 1.3.3; see `Docs/CHANGELOG.md`. The previous framework migration is `39c4f23a2102383bdb8580dc28b2086699629049` (Updated to NET8). No transcript about unrelated projects was supplied in this task. A later owner-supplied conversation reports an additional Zip Slip correction within v1.3.3, a clean Release build and 41 passing cases; the patch and new SonarCloud result were not supplied. This document describes the inspected commit, not a verified post-fix checkout. See the archive and regression references for the later mandatory security invariant and verify the current source before editing.
+| Area | Entry point or implementation |
+| --- | --- |
+| Current desktop edition | `Source/PS3QuickDiscDecryptor (Cross-Platform).sln` and the C# project of the same name |
+| Avalonia UI | `MainWindow.axaml`, `MainWindow.axaml.cs`, `App.axaml`, `DesktopPalette.axaml` and `ButtonIcons.axaml` |
+| Desktop services | `Program.cs`, `Settings.cs`, `NativeProcess.cs`, `BatchOutput.cs` and `PlatformServices.cs` |
+| Shared decryption | `Source/PS3QuickDiscDecryptor.Core` with `DecryptionBatch`, `DecryptionFiles`, `DecryptorProcess` and `KeyUsage` |
+| Verification | `Source/PS3QuickDiscDecryptor.Tests`, included in the Cross-Platform solution |
+| Legacy WinForms | `Source/PS3QuickDiscDecryptor (Windows).sln` and the VB.NET project of the same name |
+| Release packaging | `Source/Publish-Avalonia.ps1` |
 
-- Solution: `Source/PS3 Quick Disc Decryptor.sln`.
-- `Source/PS3 Quick Disc Decryptor/PS3 Quick Disc Decryptor.vbproj`: SDK-style VB WinExe, `net8.0-windows7.0`, Windows Forms, empty RootNamespace, VB application framework, StartupObject `Sub Main`. Version 1.3.3. Framework-dependent single-file publish settings (`PublishSingleFile`, `IncludeAllContentForSelfExtract`, `EnableCompressionInSingleFile` true; `PublishTrimmed` and `SelfContained` false). Do not confuse build output with publish output.
-- GUI package: `Microsoft-WindowsAPICodePack-Shell` 1.1.5. Uses taskbar progress. External `PS3Dec.exe` is copied to output; do not modify, replace, download or run it automatically. App README is copied to output, as are placeholders in Encrypted, Keys and Decrypted. Preserve distribution layout.
-- `Source/PS3QuickDiscDecryptor.Core/PS3QuickDiscDecryptor.Core.vbproj`: portable `net8.0`, `DiscUtils.Iso9660` 0.16.13, `System.IO.Hashing` 8.0.0. Friend access for `PS3 Quick Disc Decryptor` and `PS3QuickDiscDecryptor.Tests`. Contains `DecryptionFiles`, `DecryptorProcess`, `KeyUsage`; keep filesystem and process logic testable without GUI or real external tool.
-- `Source/PS3QuickDiscDecryptor.Tests/PS3QuickDiscDecryptor.Tests.vbproj`: portable `net8.0`, executable, IsTestProject true, IsPackable false; xunit.v3 3.2.2, runner.visualstudio 3.1.5 (PrivateAssets all), Microsoft.NET.Test.Sdk 17.14.1; references actual Core. Do not silently change versions or migrate to MSTest.
-- No active direct System.Resources.Extensions reference or packages.config in these projects. No need to impose net48 restrictions: ArgumentList, Span, Path.Exists, Directory.CreateTempSubdirectory, OperatingSystem.IsWindows and process tree termination are real net8 APIs. Verify Windows-specific APIs separately.
-- GUI: Form1 coordinates BackgroundWorker, settings PropertyGrid, regular/compact view, status/progress, output, logging and cleanup. ProgramSettings and UITypeEditors own user-facing settings. DevCase directory is a local subset of helpers and Win32 declarations, not the complete DevCase library; do not import unrelated dependencies.
-- All 18 VB source files in snapshot use UTF-8 BOM. Form1.vb, Core and Tests use LF; remaining VB files CRLF. Preserve each existing file and generated designer conventions; prefer neighbouring file encoding for new files. Handwritten source declares strict/explicit on, infer off; do not assume project defaults enforce them globally.
-- Ignore `.vs`, `.vbproj.user`, bin/obj and test caches in supplied archive. Do not distribute or inspect private IDE state as project instructions. Existing CLAUDE.md is user-owned and not part of this package.
+- The 2.0 desktop edition targets `net8.0` and uses Avalonia 11.3.23 with Fluent. Windows and Linux RID builds use Win32 or X11 respectively. Without a Windows or Linux RID, the project uses `Avalonia.Desktop`. The current publish script targets Windows and Linux.
+- Portable VB.NET Core targets `net8.0` and uses `DiscUtils.Iso9660` 0.16.13 and `System.IO.Hashing` 8.0.0. Keep it independent of either UI. The test project uses xUnit v3 3.2.2, Visual Studio runner 3.1.5 and Microsoft.NET.Test.Sdk 17.14.1.
+- WinForms remains at 1.3.3 on `net8.0-windows7.0`. Use `Form1.vb`, `ProgramSettings.vb` and the form designer only for work on that edition. Avalonia links to the legacy project directory for icons, default folder placeholders and the Windows PS3Dec companion. Preserve those paths when reorganizing either project.
+- Treat project files as authoritative for targets, packages and assembly metadata. Preserve each file's encoding, BOM and line endings. Follow the relevant C#, AXAML or VB.NET conventions without restyling unrelated files.

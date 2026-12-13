@@ -5,10 +5,15 @@ Option Infer Off
 Imports System.Diagnostics
 
 ''' <summary>Builds PS3Dec arguments and waits for process output.</summary>
-Friend Module DecryptorProcess
+Public Module DecryptorProcess
 
     ''' <summary>Creates a direct PS3Dec invocation for use without a console window.</summary>
-    Friend Function CreateDirectStartInfo(executable As String, key As String, input As String,
+    ''' <param name="executable">The path of the PS3Dec executable.</param>
+    ''' <param name="key">The hexadecimal key passed as a separate argument.</param>
+    ''' <param name="input">The path of the encrypted input image.</param>
+    ''' <param name="output">The path requested for the decrypted image.</param>
+    ''' <returns>The launch configuration with standard error redirected.</returns>
+    Public Function CreateDirectStartInfo(executable As String, key As String, input As String,
                                          output As String) As ProcessStartInfo
         Dim startInfo As New ProcessStartInfo(executable) With {
             .CreateNoWindow = True,
@@ -23,7 +28,9 @@ Friend Module DecryptorProcess
     End Function
 
     ''' <summary>Drains standard error while PS3Dec runs so a full pipe cannot block it.</summary>
-    Friend Function ReadErrorAndWait(process As Process) As String
+    ''' <param name="process">The started process with standard error redirected.</param>
+    ''' <returns>Up to the first 65,536 characters read from standard error.</returns>
+    Public Function ReadErrorAndWait(process As Process) As String
         Dim errors As New System.Text.StringBuilder()
         Dim buffer(4095) As Char
         Dim count As Integer = process.StandardError.Read(buffer, 0, buffer.Length)
@@ -37,7 +44,10 @@ Friend Module DecryptorProcess
     End Function
 
     ''' <summary>Waits briefly for a console window while allowing fast exits and headless hosts.</summary>
-    Friend Function WaitForMainWindow(process As Process, timeout As TimeSpan) As IntPtr
+    ''' <param name="process">The started process whose window handle is requested.</param>
+    ''' <param name="timeout">The maximum time to wait for the window.</param>
+    ''' <returns>The handle, or zero if no window appeared before timeout or process exit.</returns>
+    Public Function WaitForMainWindow(process As Process, timeout As TimeSpan) As IntPtr
         Dim elapsed As Stopwatch = Stopwatch.StartNew()
         While Not process.HasExited
             process.Refresh()

@@ -18,9 +18,13 @@ Imports Xunit
 Public NotInheritable Class DecryptionFileTests
     Implements IDisposable
 
+    ''' <summary>The inert hexadecimal text used by validation fixtures.</summary>
     Private Const SampleKey As String = "0123456789abcdefABCDEF0123456789"
+    ''' <summary>The private directory for one instance of the test fixture.</summary>
     Private ReadOnly workspace As DirectoryInfo = Directory.CreateTempSubdirectory("PS3QDD-tests-")
 
+    ''' <summary>Verifies that invalid key text is rejected.</summary>
+    ''' <param name="key">The malformed text supplied to the key reader.</param>
     <Theory>
     <InlineData("")>
     <InlineData("  ")>
@@ -35,12 +39,14 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.ReadKey(input))
     End Sub
 
+    ''' <summary>Verifies that extra data is rejected even when it follows more than one read buffer of whitespace.</summary>
     <Fact>
     Public Sub ReadKeyRejectsDataAfterTrailingWhitespaceAcrossBuffers()
         Dim input As FileInfo = Me.WriteText("extra-data.dkey", SampleKey & New String(" "c, 5000) & "A")
         Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.ReadKey(input))
     End Sub
 
+    ''' <summary>Verifies that a supported byte-order mark and surrounding whitespace are accepted.</summary>
     <Fact>
     Public Sub ReadKeyPreservesBomAndPaddingCompatibilityForExistingFiles()
         Dim input As New FileInfo(Path.Combine(Me.workspace.FullName, "legacy.dkey"))
@@ -48,6 +54,9 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Equal(SampleKey, DecryptionFiles.ReadKey(input))
     End Sub
 
+    ''' <summary>Verifies that only the expected root directory satisfies image validation.</summary>
+    ''' <param name="entryPath">The ISO entry path used in the fixture.</param>
+    ''' <param name="expected">Whether the assembled image should pass validation.</param>
     <Theory>
     <InlineData("PS3_GAME/CHILD/PAYLOAD.BIN", True)>
     <InlineData("PS3_GAME_EXTRA/PAYLOAD.BIN", False)>
@@ -61,6 +70,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Equal(expected, DecryptionFiles.IsPs3Iso(input))
     End Sub
 
+    ''' <summary>Verifies that validation faults release the input stream.</summary>
     <Fact>
     Public Sub TruncatedIsoThrowsAndDoesNotKeepTheInputOpen()
         Dim input As FileInfo = Me.WriteText("truncated.iso", "CD001")
@@ -70,6 +80,8 @@ Public NotInheritable Class DecryptionFileTests
         End Using
     End Sub
 
+    ''' <summary>Verifies that archives with an invalid file count are rejected.</summary>
+    ''' <param name="payloadCount">The number of entries to add to the fixture.</param>
     <Theory>
     <InlineData(0)>
     <InlineData(2)>
@@ -87,6 +99,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.False(Directory.Exists(target.FullName))
     End Sub
 
+    ''' <summary>Verifies that malformed archive headers leave no extracted payload.</summary>
     <Fact>
     Public Sub CorruptZipFailsBeforeCreatingAnyOutput()
         Dim input As FileInfo = Me.WriteText("not-an-archive.zip", "invalid ZIP")
@@ -95,6 +108,8 @@ Public NotInheritable Class DecryptionFileTests
         Assert.False(Directory.Exists(target.FullName))
     End Sub
 
+    ''' <summary>Verifies uniform filename validation across platforms.</summary>
+    ''' <param name="entryName">The invalid Windows file name stored as ZIP metadata.</param>
     <Theory>
     <InlineData("AUX.iso")>
     <InlineData("COM¹.dkey")>
@@ -109,6 +124,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.False(Directory.Exists(target.FullName))
     End Sub
 
+    ''' <summary>Verifies that the space check uses the uncompressed payload length.</summary>
     <Fact>
     Public Sub ZipChecksTheUncompressedLengthBeforeCreatingAnyOutput()
         Const payloadSize As Integer = 262144
@@ -120,6 +136,8 @@ Public NotInheritable Class DecryptionFileTests
         Assert.False(Directory.Exists(target.FullName))
     End Sub
 
+    ''' <summary>Verifies that an inconsistent uncompressed length is rejected.</summary>
+    ''' <param name="sizeDelta">The amount added to the recorded size.</param>
     <Theory>
     <InlineData(-1)>
     <InlineData(1)>
@@ -136,6 +154,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.True(New FileInfo(Path.Combine(target.FullName, "payload")).Length <= payloadSize + sizeDelta)
     End Sub
 
+    ''' <summary>Verifies that extraction detects a mismatched checksum independently of payload length.</summary>
     <Fact>
     Public Sub ZipRejectsAnInvalidCrcEvenWhenThePayloadLengthMatches()
         Dim input As FileInfo = Me.WriteZip("disc.iso", 512)
@@ -148,6 +167,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.ExtractSingleFile(input, target, Function(directory) Long.MaxValue))
     End Sub
 
+    ''' <summary>Verifies private extraction and acceptance when the available space exactly matches the payload length.</summary>
     <Fact>
     Public Sub ZipPathCannotEscapeItsPrivateDirectoryAndExactFreeSpaceIsAccepted()
         Dim input As FileInfo = Me.WriteZip("..\../disc.iso", 512)
@@ -164,6 +184,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Equal("Keep this file.", File.ReadAllText(outside.FullName))
     End Sub
 
+    ''' <summary>Verifies that extraction refuses to overwrite a file at the temporary path.</summary>
     <Fact>
     Public Sub ZipDoesNotOverwriteAnExistingTemporaryPayload()
         Dim input As FileInfo = Me.WriteZip("disc.iso", 512)
@@ -172,6 +193,8 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Equal("Keep this file.", File.ReadAllText(existing.FullName))
     End Sub
 
+    ''' <summary>Verifies that output names must identify a direct child of the configured directory.</summary>
+    ''' <param name="fileName">The invalid proposed output name.</param>
     <Theory>
     <InlineData("../disc.iso")>
     <InlineData("folder\disc.iso")>
@@ -180,6 +203,8 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Throws(Of InvalidDataException)(Function() DecryptionFiles.GetOutputPath(Me.workspace, fileName))
     End Sub
 
+    ''' <summary>Verifies that publication requires a nonempty staged result.</summary>
+    ''' <param name="createEmptyFile">Whether to create an empty stage instead of leaving it missing.</param>
     <Theory>
     <InlineData(False)>
     <InlineData(True)>
@@ -194,6 +219,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.False(File.Exists(destination))
     End Sub
 
+    ''' <summary>Verifies that publication does not overwrite an existing destination.</summary>
     <Fact>
     Public Sub PublishingCannotOverwriteAnInputOrAConcurrentResultsFile()
         Dim staged As FileInfo = Me.WriteText("staged.iso", "Decrypted payload")
@@ -203,6 +229,7 @@ Public NotInheritable Class DecryptionFileTests
         Assert.Equal("Original payload", File.ReadAllText(destination.FullName))
     End Sub
 
+    ''' <summary>Verifies that every planned use must succeed before a shared key is eligible for deletion.</summary>
     <Fact>
     Public Sub SharedKeyCannotBeDeletedAfterOnlyOneOfItsPlannedUsesSucceeds()
         Dim sharedKey As New FileInfo(Path.Combine(Me.workspace.FullName, "shared.dkey"))
@@ -214,14 +241,20 @@ Public NotInheritable Class DecryptionFileTests
         Assert.True(usage.RecordSuccess(sharedKey))
     End Sub
 
-    ''' <summary>Creates a text fixture within this test's private directory.</summary>
+    ''' <summary>Writes text to a fixture file.</summary>
+    ''' <param name="name">The file name under the test workspace.</param>
+    ''' <param name="content">The text to write.</param>
+    ''' <returns>The written fixture.</returns>
     Private Function WriteText(name As String, content As String) As FileInfo
         Dim file As New FileInfo(Path.Combine(Me.workspace.FullName, name))
         System.IO.File.WriteAllText(file.FullName, content)
         Return file
     End Function
 
-    ''' <summary>Creates a ZIP with one deliberately compressible entry.</summary>
+    ''' <summary>Creates a ZIP archive with one payload.</summary>
+    ''' <param name="entryName">The entry name stored in the archive.</param>
+    ''' <param name="payloadSize">The payload size in bytes.</param>
+    ''' <returns>The created archive.</returns>
     Private Function WriteZip(entryName As String, payloadSize As Integer) As FileInfo
         Dim file As New FileInfo(Path.Combine(Me.workspace.FullName, "input.zip"))
         Using archive As ZipArchive = ZipFile.Open(file.FullName, ZipArchiveMode.Create)
@@ -230,7 +263,10 @@ Public NotInheritable Class DecryptionFileTests
         Return file
     End Function
 
-    ''' <summary>Adds a payload of known uncompressed size.</summary>
+    ''' <summary>Writes a synthetic payload to a ZIP entry.</summary>
+    ''' <param name="archive">The archive receiving the payload.</param>
+    ''' <param name="name">The name of the new entry.</param>
+    ''' <param name="size">The number of bytes to write.</param>
     Private Shared Sub AddPayload(archive As ZipArchive, name As String, size As Integer)
         Using output As Stream = archive.CreateEntry(name, CompressionLevel.Optimal).Open()
             Dim bytes(size - 1) As Byte
@@ -238,13 +274,15 @@ Public NotInheritable Class DecryptionFileTests
         End Using
     End Sub
 
-    ''' <summary>Reads the central directory offset from a test ZIP with no comment.</summary>
+    ''' <summary>Locates the central directory entry in the small test archive.</summary>
+    ''' <param name="bytes">The bytes of the synthetic ZIP archive.</param>
+    ''' <returns>The offset of the directory entry.</returns>
     Private Shared Function GetZipCentralDirectoryOffset(bytes As Byte()) As Integer
         Const endRecordLength As Integer = 22
         Return BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - endRecordLength + 16, 4))
     End Function
 
-    ''' <summary>Removes the private test fixtures.</summary>
+    ''' <summary>Deletes the private test workspace after the test completes.</summary>
     Public Sub Dispose() Implements IDisposable.Dispose
         Me.workspace.Delete(recursive:=True)
     End Sub

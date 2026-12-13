@@ -1,0 +1,28 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PS3QuickDiscDecryptor.Desktop.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="DesktopPalette.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <FluentTheme />
+        <Style Selector="Window">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource WindowSurface}" />
+        </Style>
+        <Style Selector="Window.message-dialog">
+            <Setter Property="Background" Value="{DynamicResource DialogSurface}" />
+        </Style>
+        <Style Selector="Separator">
+            <Setter Property="Background" Value="{DynamicResource SectionDivider}" />
+        </Style>
+        <Style Selector="Border.dialog-footer">
+            <Setter Property="Background" Value="{DynamicResource DialogFooterSurface}" />
+        </Style>
+    </Application.Styles>
+</Application>

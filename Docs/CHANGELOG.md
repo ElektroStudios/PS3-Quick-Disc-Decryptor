@@ -1,6 +1,20 @@
 ﻿# PS3 Quick Disc Decryptor Change Log 📋
 
-## v1.3.3 *(current)* 🆕
+## v2.0 *(current)* 🆕
+
+### Desktop app
+
+- The new Avalonia edition runs on Windows and Linux. Windows packages include PS3Dec r5. On Linux, select a compatible native PS3Dec executable. The Windows Forms edition remains available as legacy version 1.3.3.
+- Choose a Light or Dark theme and save your preferences. Enable **Restore size and position** with **Save current settings** to restore the window on the next launch.
+- Switch to Compact mode at any time, including during decryption. It hides the console and limits the window height. Switching back restores the previous height and displays the PS3Dec output captured in the meantime.
+- Type paths, browse for them, or drop one folder onto any of the three directory fields. Paths under the application folder display relative to it.
+
+### Batch feedback
+
+- If some images have no matching key, the app tells you before processing begins. After you acknowledge the warning, it processes the matched images.
+- The live console separates discs with blank lines. The final report puts each error in a separate block with the reason and relevant paths. Select and copy the details directly from the dialog.
+
+## v1.3.3 🔄
 #### 🌟 Improvements:
     • Added a VB.NET xUnit v3 regression test project covering malformed inputs, disk space, output collisions, key reuse and process failures.
 #### 🛠️ Fixes:

@@ -10,7 +10,7 @@ If the preferred copy is unavailable, use the identical alternative. Never load 
 
 ## Non-negotiable requirements
 - Read the complete coding standards, repository reference, safety boundary and relevant task references before changing code. Explicit current user instructions and verified project contracts take precedence over general defaults.
-- Preserve the Windows .NET 8 GUI, portable .NET 8 Core and existing xUnit v3 project. Do not migrate frameworks or packages incidentally.
+- Use the .NET 8 Avalonia/C# and AXAML edition for current desktop work. Keep the portable VB.NET Core and xUnit v3 tests shared, and limit WinForms changes to explicit legacy maintenance. Preserve frameworks and package versions during unrelated work.
 - Preserve original inputs and existing results on failures. No overwrite; stage results privately, validate, publish before any authorized cleanup. Never use real collections or key material as test fixtures. Work only with authorized data; do not extend functionality to obtain protected content, acquire keys or bypass access controls.
 - Treat ZIP entry names as untrusted metadata. Use application-controlled fixed temporary filenames in unique private directories, validate final output names independently and require direct-child containment and no overwrite. Read the archive security and regression references; do not restore the historical entry-name-to-write-path flow or suppress its Sonar finding as a substitute for remediation.
 - Keep ordinary Abort distinct from closing while active. Own and clean up only processes and temporary directories belonging to the current operation. Preserve UI thread affinity and native handle ownership.

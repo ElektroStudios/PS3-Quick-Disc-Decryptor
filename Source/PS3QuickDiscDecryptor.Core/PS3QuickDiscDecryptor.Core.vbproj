@@ -7,5 +7,6 @@
     <PackageReference Include="System.IO.Hashing" Version="8.0.0" />
     <InternalsVisibleTo Include="PS3 Quick Disc Decryptor" />
     <InternalsVisibleTo Include="PS3QuickDiscDecryptor.Tests" />
+    <InternalsVisibleTo Include="PS3QuickDiscDecryptor.Desktop" />
   </ItemGroup>
 </Project>

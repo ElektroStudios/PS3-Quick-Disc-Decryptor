@@ -7,6 +7,9 @@ netcore
 tool 
 tools 
 vbnet 
+csharp
+avalonia
+linux
 visualstudio 
 windows 
 windows-app 
@@ -27,7 +30,7 @@ emulators
 <div align="center">  
   <h1>PS3 Quick Disc Decryptor (PS3QDD) 💿🔑</h1>
 
-### User-friendly desktop application to decrypt Redump's PS3 disc images using PS3Dec.
+### Decrypt Redump PS3 disc images in batches on Windows and Linux using PS3Dec.
 
 <img src="/Images/REDUMP.png" alt="REDUMP">
 </div>
@@ -46,8 +49,8 @@ emulators
     <a href="https://ci.appveyor.com/project/ElektroStudios/PS3-Quick-Disc-Decryptor"><img src="https://ci.appveyor.com/api/projects/status/github/ElektroStudios/PS3-Quick-Disc-Decryptor?svg=true" alt="AppVeyor CI"></a>
     <a href="https://sonarcloud.io/summary/new_code?id=ElektroStudios_PS3-Quick-Disc-Decryptor"><img src="https://sonarcloud.io/api/project_badges/measure?project=ElektroStudios_PS3-Quick-Disc-Decryptor&metric=alert_status" alt="SonarCloud Quality Gate"></a>
     <a href="https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest"><img src="https://img.shields.io/github/v/release/ElektroStudios/PS3-Quick-Disc-Decryptor" alt="Latest Release"></a>
-    <a href="https://learn.microsoft.com/en-us/dotnet/visual-basic/"><img src="https://img.shields.io/badge/language-VB.NET-purple.svg?logo=visualbasic" alt="Language"></a>
-    <a href="https://learn.microsoft.com/en-us/windows/apps/"><img src="https://img.shields.io/badge/platform-Windows-lightgray.svg" alt="Platform"></a>
+    <a href="Docs/AVALONIA.md"><img src="https://img.shields.io/badge/languages-C%23%20%2F%20VB.NET-purple.svg" alt="C# and VB.NET"></a>
+    <a href="#-requirements"><img src="https://img.shields.io/badge/platforms-Windows%20%2F%20Linux-lightgray.svg" alt="Windows and Linux"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ElektroStudios/PS3-Quick-Disc-Decryptor" alt="License"></a>
   <br>
     <a href="https://api.github.com/repos/ElektroStudios/PS3-Quick-Disc-Decryptor/zipball"><img src="https://img.shields.io/github/repo-size/ElektroStudios/PS3-Quick-Disc-Decryptor" alt="Repo size"></a>
@@ -65,109 +68,53 @@ emulators
 
 ## 👋 Introduction
 
-**PS3 Quick Disc Decryptor** or just **PS3QDD** is an application that allows you to decrypt PS3 disc images (\*.iso files) in a friendly way.
+**PS3 Quick Disc Decryptor** (**PS3QDD**) is an application that allows you to decrypt PS3 disc images (`*.iso` files) through a simple, user-friendly interface.
 
-The decrypted PS3 disc images will work with [RPCS3](https://rpcs3.net/) emulator (*if marked as playable in their compatibility list*).
+Decrypted PS3 disc images are compatible with the [RPCS3](https://rpcs3.net/) emulator (*provided the title is listed as playable on their compatibility list*).
+
+Version **2.0** is the cross-platform desktop edition built with Avalonia. The Windows Forms edition remains available as legacy version **1.3.3**. Preferences from WinForms need to be configured once in Avalonia.
 
 ## 🤖 Features
 
- - Simple, user-friendly graphical user-interface.
- - Designed for batch processing.
- - Supports zip archives (for both PS3 disc images and decryption key files).
- - Meticulous status report and error handling.
- - Logging features.
- - Allows to abort the decryption procedure on demand.
- - Allows to see PS3Dec.exe output and progress in a embeded window.
- - Allows to automatically delete sucessfully decrypted disc images to save disk space.
+- Batch decryption of PS3 disc images, with ZIP support for both images and keys.
+- Light and Dark themes, optional saved settings, and window size and position restoration.
+- Live PS3Dec output, progress and optional logging. Compact mode hides the console while continuing to capture its output.
+- A warning before processing if some images have no matching key, and a final report with selectable error details.
+- **Abort** finishes the current disc before stopping the batch.
+- Optional deletion of successfully processed images and their keys. Both options are off by default.
 
 ## 🖼️ Screenshots
 
 <p align="center">
-  <img src="/Images/Screenshot_06.png" width="48%" alt="screenshot 6"> <img src="/Images/Screenshot_07.png" width="48%" alt="screenshot 7">
+  <img src="/Images/Screenshot_UI_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
+  <img src="/Images/Screenshot_UI_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
 </p>
-
-##### Compact Mode:
-
-![screenshot](/Images/Screenshot_08.png)
 
 ## 📝 Requirements
 
-- Microsoft Windows OS with [net 6.0 desktop runtime](https://dotnet.microsoft.com/download/dotnet/6.0).
-- [Microsoft Visual C++ 2010 runtime (x86)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-100-sp1-no-longer-supported) (for running **ps3dec.exe**)
+| Platform | Requirements |
+| --- | --- |
+| Windows x64, x86 or Arm64 | Install the [.NET 8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) that matches the app package. The bundled PS3Dec is a separate 32-bit Windows tool and requires the [Visual C++ 2010 SP1 Redistributable (x86)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-100-sp1-no-longer-supported). |
+| Linux x64 or Arm64 | Install the matching [.NET 8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). Use an X11 desktop session or XWayland. Supply a native PS3Dec r5-compatible executable for your system. |
 
 ## 🚀 Getting Started
 
-1. Navigate to the **[Releases page](https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest)**.
-2. Download the latest `.zip` archive and extract its contents to your preferred directory.
-3. Run the executable file to launch the application, then configure the *self-explanatory* program settings, and finally press the button with name 'Start Decryption'.
+1. Download the package for your operating system and architecture from [Releases](https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest). Extract the entire archive and keep its files together.
+2. On Windows, open `PS3QuickDiscDecryptor (Cross-Platform).exe`. On Linux, run `./"PS3QuickDiscDecryptor (Cross-Platform)"` from the extracted folder. If necessary, grant execute permission with `chmod +x "PS3QuickDiscDecryptor (Cross-Platform)"`.
+3. Set **Encrypted PS3 disc images**, **Decryption keys**, and **Output directory**. Use **Browse…**, enter the path, or drop one folder onto the corresponding field. The defaults are `Encrypted`, `Keys`, and `Decrypted` under the application folder. On Linux, also select your native backend under **PS3Dec executable**.
+4. Click **Start Decryption**. Existing destination files are preserved. Failed and skipped inputs remain available for another run.
 
-## 🌐 External resources
+### Preparing images and keys
 
-### Encrypted PS3 ISOs
+Place the encrypted `.iso` files or single-image `.zip` archives in the image folder. Place their `.dkey` or `.txt` keys, or single-key `.zip` archives, in the key folder. Each key must contain 32 hexadecimal characters. Match the filename before the extension, for example `Example.iso` and `Example.dkey`. The app looks in the selected folders without searching subfolders.
 
-To use this program you will need encrypted PS3 disc images (\*.iso files) from the **Redump** group. It will not work with PS3 disc images from **NO-INTRO** or other groups.
+### PS3Dec backend
 
-1. You can download **Redump**'s encrypted PS3 disc images from one of these links:
+Windows packages include PS3Dec r5. If you use another build, it must support the same command-line syntax. Linux users can build a native executable using the upstream [PS3Dec r5 compilation instructions](https://github.com/al3xtjames/PS3Dec#compilation).
 
-    - [Minerva](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203/)
-    - [Archive.org](https://archive.org/details/@cvlt_of_mirrors?query=%22Sony+Playstation+3%22+%22Redump.org%22&sort=title)
+### Build, preview or publish the app
 
-2. Once you have your encrypted PS3 disc images, put all the \*.iso files together in the same folder, like this:
-
-    ![screenshot](/Images/Screenshot_02.png)
-
-3. Finally, in the program's user interface you just need to select the directory containing the encrypted PS3 ISO files by doing click in the following button:
-    
-    ![screenshot](/Images/Screenshot_03.png)
-
-    💡 Tip: You can put all the \*.iso files in a folder with name "Encrypted" inside the program directory to skip this step.
-
-    ❗ Note that the program will **not** perform a recursive \*.iso file search.
-
-### Decryption keys
-
-To use this program you will need decryption keys for the **Redump**'s encrypted PS3 ISO files, which are distributed as plain text files that each contain a string of 32 characters long.
-
-1. Download the desired PS3 decryption keys from one of these links:
-
-    - [Archive.org](https://archive.org/download/video_game_keys_and_sbi) (*you only require to download and extract the "Disc Keys TXT" zipped file*)
-    - [Minerva](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203%20-%20Disc%20Keys%20TXT/)
-    - [Aldo's Tools](https://ps3.aldostools.org/dkey.html)
-    
-2. Once you have your desired decryption keys, put all the \*.dkey files together in the same folder, like this:
-
-    ![screenshot](/Images/Screenshot_01.png)
-
-3. Finally, in the program's user interface you just need to select the directory containing the decryption keys by doing click in the following button: 
-
-    ![screenshot](/Images/Screenshot_04.png)
-
-    💡 Tip: You can put all the \*.dkey files in a folder with name "Keys" inside the program directory to skip this step.
-
-    ❗ Note that the program will **not** perform a recursive \*.dkey file search.
-
-### PS3Dec.exe
-
-To use this program you will need a copy of **PS3Dec.exe** file, which is actually included in this package, however if you want to use your own:
-
-1. Download **PS3Dec.exe** from one of these links: 
-
-    - [al3xtjames's PS3Dec.exe from RomHacking.net](https://www.romhacking.net/utilities/1456/)
-    - [al3xtjames's PS3Dec.exe from ConsoleMods.org](https://consolemods.org/wiki/File:PS3DecR5.7z)
-           
-      *(✅ This is the one tested and already included in the program package)*
-
-    - [al3xtjames's Github repository](https://github.com/al3xtjames/PS3Dec) or one of its [forks](https://github.com/al3xtjames/PS3Dec/forks).
-
-      (*❗ I have not tested any of those forks nor checked if they are virus free. Use them at your own risk.*)
-
-       ❗  Do **not** try to use **PS3Dec.exe** from [Redrrx's Github repository](https://github.com/Redrrx/ps3dec), since it was rewrote using a different (incompatible) command-line syntax with my program.
-
-2. Once you have your copy of **PS3Dec.exe**, in the program's user interface you just need to select the **PS3Dec.exe** file by doing click in the following button: 
-
-    ![screenshot](/Images/Screenshot_05.png)
-
-    💡 Tip: You can put the **PS3Dec.exe** inside the program directory - *overwriting the included one or making a backup* -  to skip this step.
+See the [Avalonia setup guide](Docs/AVALONIA.md) to open the Cross-Platform solution in Visual Studio, preview AXAML, run the tests, build on Linux or publish release packages.
 
 ## 🔄 Change Log
 
@@ -204,8 +151,9 @@ This work relies on the following resources:
 
  - [PS3Dec r5](https://github.com/al3xtjames/PS3Dec) — originally written by red_meryl; the modified source is mirrored by al3xtjames.
  - [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) — cryptographic library used by the modified PS3Dec r5 source.
+ - [Avalonia UI](https://avaloniaui.net/) — cross-platform desktop interface.
  - [DiscUtils](https://github.com/discutils/discutils)
- - [Windows API Code Pack for Microsoft .NET Framework](https://github.com/contre/Windows-API-Code-Pack-1.1) ([Microsoft-WindowsAPICodePack-Shell](https://www.nuget.org/packages/Microsoft-WindowsAPICodePack-Shell/1.1.5)) — Windows Shell integration.
+ - [Windows API Code Pack for Microsoft .NET Framework](https://github.com/contre/Windows-API-Code-Pack-1.1) ([Microsoft-WindowsAPICodePack-Shell](https://www.nuget.org/packages/Microsoft-WindowsAPICodePack-Shell/1.1.5)) — Windows Shell integration in the legacy WinForms edition.
  - [System.IO.Hashing](https://www.nuget.org/packages/System.IO.Hashing) — hashing utilities used by the decryption core.
  - [Redump Disc Preservation Project's PS3 resources](http://redump.org/discs/system/ps3/)
 

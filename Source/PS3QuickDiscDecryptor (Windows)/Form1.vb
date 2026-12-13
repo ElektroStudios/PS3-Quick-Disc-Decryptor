@@ -15,16 +15,22 @@ Imports PS3QuickDiscDecryptor.Core
 
 Imports Microsoft.WindowsAPICodePack.Taskbar
 
+''' <summary>Manages the WinForms interface for selecting and decrypting PS3 disc images.</summary>
 Friend NotInheritable Class Form1
 
 #Region " Private Fields "
 
+    ''' <summary>The options shown in the settings grid and consumed by the batch worker.</summary>
     Friend Shared ReadOnly Settings As New ProgramSettings()
 
+    ''' <summary>The active log writer, when logging is enabled and initialized.</summary>
     Private Shared logFileWriter As TextWriter
 
+    ''' <summary>The encrypted disc files discovered for the current batch.</summary>
     Private isos As IEnumerable(Of FileInfo)
+    ''' <summary>The companion key files discovered for the current batch.</summary>
     Private keys As IEnumerable(Of FileInfo)
+    ''' <summary>The validated disc and key pairs scheduled for processing.</summary>
     Private isoAndKeyPairs As IDictionary(Of FileInfo, FileInfo)
 
     ''' <summary>
@@ -34,6 +40,7 @@ Friend NotInheritable Class Form1
     ''' </summary>
     Private cmdProcess As Process
 
+    ''' <summary>Synchronizes access to the child process references.</summary>
     Private ReadOnly processLock As New Object()
 
     ''' <summary>
@@ -64,6 +71,7 @@ Friend NotInheritable Class Form1
 
 #Region " Constructors "
 
+    ''' <summary>Initializes a new instance of the <see cref="Form1"/> class.</summary>
     Public Sub New()
         ' This call is required by the designer.
         Me.InitializeComponent()
@@ -76,6 +84,9 @@ Friend NotInheritable Class Form1
 
 #Region " Event-Handlers "
 
+    ''' <summary>Binds the settings grid and applies the versioned window title.</summary>
+    ''' <param name="sender">The form raising the event.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub Form1_Load(sender As Object, e As EventArgs) _
     Handles MyBase.Load
 
@@ -83,6 +94,9 @@ Friend NotInheritable Class Form1
         Me.Text = $"{My.Application.Info.Title} (PS3QDD) v{My.Application.Info.Version} | By ElektroStudios"
     End Sub
 
+    ''' <summary>Restores the saved options and initializes the user interface.</summary>
+    ''' <param name="sender">The form raising the event.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub Form1_Shown(sender As Object, e As EventArgs) _
     Handles MyBase.Shown
         Me.MinimumSize = Me.Size
@@ -94,6 +108,9 @@ Friend NotInheritable Class Form1
         Me.UpdateStatus("Program is ready. Press the ""Start Decryption"" button and you will see the decryption status here.", writeToLogFile:=False)
     End Sub
 
+    ''' <summary>Requests confirmation before interrupting an active process and saves settings on close.</summary>
+    ''' <param name="sender">The form raising the event.</param>
+    ''' <param name="e">The close reason and cancellation state.</param>
     Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) _
     Handles MyBase.FormClosing
 
@@ -128,6 +145,9 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Starts an asynchronous batch and disables options that affect it.</summary>
+    ''' <param name="sender">The Start Decryption button.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub Button_StartDecryption_Click(sender As Object, e As EventArgs) _
     Handles Button_StartDecryption.Click
 
@@ -140,6 +160,9 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Requests that the batch stop after the current disc finishes.</summary>
+    ''' <param name="sender">The Abort button.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub Button_Abort_Click(sender As Object, e As EventArgs) _
     Handles Button_Abort.Click
 
@@ -152,6 +175,9 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Updates the console layout when compact mode hides or restores it.</summary>
+    ''' <param name="sender">The console host text box.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub TextBox_PS3Dec_Output_VisibleChanged(sender As Object, e As EventArgs) _
     Handles TextBox_PS3Dec_Output.VisibleChanged
 
@@ -181,6 +207,9 @@ Friend NotInheritable Class Form1
         table.ResumeLayout(performLayout:=True)
     End Sub
 
+    ''' <summary>Resizes the embedded native console to fit its host control.</summary>
+    ''' <param name="sender">The layout panel that was resized.</param>
+    ''' <param name="e">The event data.</param>
     Private Sub TableLayoutPanel1_Resize(sender As Object, e As EventArgs) _
     Handles TableLayoutPanel1.Resize
 
@@ -205,6 +234,9 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Validates batch inputs, processes the matched files and records the outcome.</summary>
+    ''' <param name="sender">The background worker.</param>
+    ''' <param name="e">The worker input and resulting batch outcome.</param>
     Private Sub BackgroundWorker1_DoWork(sender As Object, e As DoWorkEventArgs) _
     Handles BackgroundWorker1.DoWork
 
@@ -246,6 +278,9 @@ Friend NotInheritable Class Form1
         e.Result = failedDiscs
     End Sub
 
+    ''' <summary>Releases the PS3Dec file handle and reports the batch result.</summary>
+    ''' <param name="sender">The completed background worker.</param>
+    ''' <param name="e">The result, cancellation state or failure supplied by the worker.</param>
     Private Sub BackgroundWorker1_RunWorkerCompleted(sender As Object, e As RunWorkerCompletedEventArgs) _
     Handles BackgroundWorker1.RunWorkerCompleted
 
@@ -371,7 +406,7 @@ Friend NotInheritable Class Form1
             Return False
         End Try
 
-        Dim isosCount As Integer = Me.isos.Count
+        Dim isosCount As Integer = Me.isos.Count()
         Dim diffCount As Integer = isosCount - Me.isoAndKeyPairs.Count
         If diffCount = isosCount Then
             Form1.ShowMessageBoxInUIThread(Me, "Missing decryption key matches", $"The program could not find any matching decryption keys for the available PS3 ISOs.", MessageBoxIcon.Error)
@@ -401,6 +436,10 @@ Friend NotInheritable Class Form1
     End Function
 
     ''' <summary>Prepares, decrypts and publishes one disc before allowing its inputs to be deleted.</summary>
+    ''' <param name="pair">The disc and its matching key file.</param>
+    ''' <param name="currentIsoIndex">The one-based index of the current attempt.</param>
+    ''' <param name="totalIsoCount">The total number of matched discs.</param>
+    ''' <returns>True if the decrypted image was published successfully.</returns>
     Private Function ProcessDecryption(pair As KeyValuePair(Of FileInfo, FileInfo), currentIsoIndex As Integer, totalIsoCount As Integer) As Boolean
         Dim percentage As Integer = CInt(currentIsoIndex / totalIsoCount * 100)
         Dim status As String = $"{percentage}% ({currentIsoIndex}/{totalIsoCount}) | {pair.Key.Name}"
@@ -453,17 +492,28 @@ Friend NotInheritable Class Form1
             Return False
 
         Finally
-            Me.RemoveWorkingDirectory(staging)
-            Me.RemoveWorkingDirectory(scratch)
+            If staging IsNot Nothing Then
+                Me.RemoveWorkingDirectory(staging)
+            End If
+            If scratch IsNot Nothing Then
+                Me.RemoveWorkingDirectory(scratch)
+            End If
         End Try
     End Function
 
     ''' <summary>Identifies ZIP inputs using the same extension rules as discovery.</summary>
+    ''' <param name="file">The input file to identify.</param>
+    ''' <returns>True if the file has a ZIP extension.</returns>
     Private Shared Function IsZip(file As FileInfo) As Boolean
         Return file.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase)
     End Function
 
     ''' <summary>Extracts ZIP inputs into separate disc and key directories.</summary>
+    ''' <param name="file">The raw input or ZIP archive.</param>
+    ''' <param name="scratch">The private workspace required for ZIP inputs.</param>
+    ''' <param name="slot">The application-defined subdirectory for this input role.</param>
+    ''' <param name="originalName">Receives the original file name separately from the temporary path.</param>
+    ''' <returns>The raw input file or the extracted payload.</returns>
     Private Shared Function PrepareInput(file As FileInfo, scratch As DirectoryInfo, slot As String,
                                          Optional ByRef originalName As String = Nothing) As FileInfo
         If Not IsZip(file) Then
@@ -476,11 +526,8 @@ Friend NotInheritable Class Form1
     End Function
 
     ''' <summary>Removes the private working directory for one disc.</summary>
+    ''' <param name="directory">The operation-owned working directory to remove.</param>
     Private Sub RemoveWorkingDirectory(directory As DirectoryInfo)
-        If directory Is Nothing Then
-            Return
-        End If
-
         Try
             directory.Delete(recursive:=True)
         Catch ex As IOException
@@ -491,6 +538,11 @@ Friend NotInheritable Class Form1
     End Sub
 
     ''' <summary>Runs PS3Dec and propagates process failures before publishing output.</summary>
+    ''' <param name="isoFile">The encrypted image passed to PS3Dec.</param>
+    ''' <param name="key">The hexadecimal key passed to PS3Dec.</param>
+    ''' <param name="output">The path for the staged decrypted image.</param>
+    ''' <exception cref="OperationCanceledException">Closing was requested before PS3Dec could start.</exception>
+    ''' <exception cref="IOException">PS3Dec reported an unsuccessful exit.</exception>
     Private Sub ExecutePS3Dec(isoFile As FileInfo, key As String, output As FileInfo)
         Dim executable As String = Form1.Settings.PS3DecExeFile.FullName
         Dim compact As Boolean = Form1.Settings.CompactMode
@@ -553,6 +605,8 @@ Friend NotInheritable Class Form1
     End Sub
 
     ''' <summary>Attaches the console window when the system exposes its handle.</summary>
+    ''' <param name="window">The borrowed handle of the child process window.</param>
+    ''' <param name="processId">The identifier of the process that must own the window.</param>
     Private Sub EmbedConsole(window As IntPtr, processId As Integer)
         Dim tb As TextBox = Me.TextBox_PS3Dec_Output
         tb.Invoke(Sub()
@@ -578,6 +632,8 @@ Friend NotInheritable Class Form1
                   End Sub)
     End Sub
 
+    ''' <summary>Removes a successfully decrypted input when automatic disc deletion is enabled.</summary>
+    ''' <param name="iso">The encrypted input eligible for deletion.</param>
     Private Sub CanDeleteEncryptedISO(iso As FileInfo)
         If Form1.Settings.DeleteDecryptedISOs Then
             Me.UpdateStatus($"Deleting encrypted PS3 ISO: {iso.Name}...", writeToLogFile:=True)
@@ -590,6 +646,8 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Removes a key after all its planned discs succeed when automatic key deletion is enabled.</summary>
+    ''' <param name="key">The key file eligible for deletion.</param>
     Private Sub CanDeleteDecryptionKey(key As FileInfo)
         If Form1.Settings.DeleteKeysAfterUse Then
             Me.UpdateStatus($"Deleting decryption key: {key.Name}...", writeToLogFile:=True)
@@ -602,6 +660,10 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Updates the status label on the UI thread and optionally logs the message.</summary>
+    ''' <param name="statusText">The message to show.</param>
+    ''' <param name="writeToLogFile">Whether to also write the message to the log.</param>
+    ''' <param name="eventType">The severity recorded in the log.</param>
     Private Sub UpdateStatus(statusText As String, writeToLogFile As Boolean, Optional eventType As TraceEventType = TraceEventType.Information)
         If Me.InvokeRequired Then
             Me.Invoke(Sub() Me.ToolStripStatusLabel1.Text = statusText)
@@ -613,6 +675,7 @@ Friend NotInheritable Class Form1
         End If
     End Sub
 
+    ''' <summary>Opens the configured log and writes its session header when logging is enabled.</summary>
     Private Sub InitializeLogger()
         If Not Form1.Settings.LogEnabled Then
             Return
@@ -625,6 +688,9 @@ Friend NotInheritable Class Form1
         Form1.logFileWriter.WriteLine()
     End Sub
 
+    ''' <summary>Writes a timestamped entry to the active log.</summary>
+    ''' <param name="eventType">The severity recorded for the entry.</param>
+    ''' <param name="message">The text to record.</param>
     Private Shared Sub WriteLogEntry(eventType As TraceEventType, message As String)
         If Not Form1.Settings.LogEnabled OrElse Form1.logFileWriter Is Nothing Then
             Return
@@ -637,6 +703,7 @@ Friend NotInheritable Class Form1
         Form1.logFileWriter.WriteLine(String.Format(entryFormat, localDate, localTime, eventType.ToString(), message))
     End Sub
 
+    ''' <summary>Closes the active log and clears the session writer.</summary>
     Private Sub DeinitializeLogger()
         If Form1.logFileWriter Is Nothing Then
             Return
@@ -654,12 +721,16 @@ Friend NotInheritable Class Form1
         End Try
     End Sub
 
+    ''' <summary>Clears batch progress in the window and on the Windows taskbar.</summary>
     Private Sub ResetProgressBar()
         Me.UpdateProgressBar(1, 0)
         TaskbarManager.Instance.SetProgressState(TaskbarProgressBarState.Normal)
         TaskbarManager.Instance.SetProgressValue(0, 0)
     End Sub
 
+    ''' <summary>Updates batch progress in the window and on the Windows taskbar.</summary>
+    ''' <param name="maxValue">The total number of matched files.</param>
+    ''' <param name="currentValue">The number of files processed so far.</param>
     Private Sub UpdateProgressBar(maxValue As Integer, currentValue As Integer)
         Me.ProgressBar_Decryption.Invoke(Sub()
                                              Me.ProgressBar_Decryption.Maximum = maxValue
@@ -668,6 +739,11 @@ Friend NotInheritable Class Form1
         TaskbarManager.Instance.SetProgressValue(currentValue, maxValue)
     End Sub
 
+    ''' <summary>Shows a message box on the form's UI thread and records the message.</summary>
+    ''' <param name="f">The owner form.</param>
+    ''' <param name="title">The caption of the message box.</param>
+    ''' <param name="message">The message to display.</param>
+    ''' <param name="icon">The icon that indicates severity.</param>
     Friend Shared Sub ShowMessageBoxInUIThread(f As Form, title As String, message As String, icon As MessageBoxIcon)
         f.Invoke(Sub() MessageBox.Show(f, message, title, MessageBoxButtons.OK, icon))
 
@@ -683,6 +759,7 @@ Friend NotInheritable Class Form1
         End Select
     End Sub
 
+    ''' <summary>Persists the configured options when saving is enabled, or resets the persisted options.</summary>
     Private Sub SaveUserSettings()
         Try
             If Form1.Settings.SaveSettingsOnExit Then
@@ -711,16 +788,17 @@ Friend NotInheritable Class Form1
         End Try
     End Sub
 
+    ''' <summary>Restores previously saved settings and optional window geometry.</summary>
     Private Sub LoadUserSettings()
 
         Try
             If My.Settings.SaveSettingsOnExit Then
                 Me.UpdateStatus($"Loading user settings...", writeToLogFile:=False)
                 Dim dirPath As String = My.Application.Info.DirectoryPath
-                Form1.Settings.EncryptedPS3DiscsDir = New DirectoryInfo(My.Settings.EncryptedPS3DiscsDir.Replace(dirPath, "."))
-                Form1.Settings.DecryptionKeysDir = New DirectoryInfo(My.Settings.DecryptionKeysDir.Replace(dirPath, "."))
-                Form1.Settings.PS3DecExeFile = New FileInfo(My.Settings.PS3DecExePath.Replace(dirPath, "."))
-                Form1.Settings.OutputDir = New DirectoryInfo(My.Settings.OutputDir.Replace(dirPath, "."))
+                Form1.Settings.EncryptedPS3DiscsDir = New DirectoryInfo(My.Settings.EncryptedPS3DiscsDir.Replace(dirPath, ".", StringComparison.Ordinal))
+                Form1.Settings.DecryptionKeysDir = New DirectoryInfo(My.Settings.DecryptionKeysDir.Replace(dirPath, ".", StringComparison.Ordinal))
+                Form1.Settings.PS3DecExeFile = New FileInfo(My.Settings.PS3DecExePath.Replace(dirPath, ".", StringComparison.Ordinal))
+                Form1.Settings.OutputDir = New DirectoryInfo(My.Settings.OutputDir.Replace(dirPath, ".", StringComparison.Ordinal))
                 Form1.Settings.DeleteDecryptedISOs = My.Settings.DeleteDecryptedISOs
                 Form1.Settings.DeleteKeysAfterUse = My.Settings.DeleteKeysAfterUse
                 Form1.Settings.CompactMode = My.Settings.CompactMode
@@ -740,6 +818,9 @@ Friend NotInheritable Class Form1
 
 
     ''' <summary>Queries the caller's free space on the volume that contains the actual directory.</summary>
+    ''' <param name="directory">The directory on the volume to query.</param>
+    ''' <returns>The number of bytes available to the caller.</returns>
+    ''' <exception cref="Win32Exception">The filesystem query failed.</exception>
     Private Shared Function GetAvailableSpace(directory As DirectoryInfo) As Long
         Dim available As Long
         Dim directoryPath As String = directory.FullName
@@ -753,11 +834,20 @@ Friend NotInheritable Class Form1
     End Function
 
     ''' <summary>Retrieves the available bytes for a directory on its containing volume.</summary>
+    ''' <param name="directoryName">The directory on the volume to query.</param>
+    ''' <param name="availableBytes">Receives the number of bytes available to the caller.</param>
+    ''' <param name="totalBytes">An optional pointer to receive the total number of bytes.</param>
+    ''' <param name="totalFreeBytes">An optional pointer to receive the total number of free bytes.</param>
+    ''' <returns>True when the query succeeds.</returns>
     <DllImport("kernel32.dll", EntryPoint:="GetDiskFreeSpaceExW", CharSet:=CharSet.Unicode, ExactSpelling:=True, SetLastError:=True)>
     Private Shared Function GetDiskFreeSpaceEx(directoryName As String, ByRef availableBytes As Long,
                                                totalBytes As IntPtr, totalFreeBytes As IntPtr) As <MarshalAs(UnmanagedType.Bool)> Boolean
     End Function
 
+    ''' <summary>Formats a byte count with the Windows Shell's human-readable size format.</summary>
+    ''' <param name="bytes">The nonnegative byte count to format.</param>
+    ''' <param name="flags">The rounding or truncation rule used for the displayed digits.</param>
+    ''' <returns>The formatted size string.</returns>
     Private Function FormatFileSize(bytes As Long, flags As StrFormatByteSizeFlags) As String
 
         Dim buffer As New StringBuilder(16)
