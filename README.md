@@ -86,7 +86,7 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 ### Running on Ubuntu
 
 <p align="center">
-  <img src="/Images/screenshot_UI_Avalonia_On_Ubuntu.png" width="48%" alt="screenshot_UI_Avalonia_On_Ubuntu"> 
+  <img src="/Images/screenshot_UI_Avalonia_On_Ubuntu.png" width="98%" alt="screenshot_UI_Avalonia_On_Ubuntu"> 
 </p>
 
 ## 🤖 Features
