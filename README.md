@@ -76,9 +76,17 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 
 ## 🖼️ Screenshots
 
+### Running on Windows
+
 <p align="center">
-  <img src="/Images/screenshot_UI_Avalonia_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
-  <img src="/Images/screenshot_UI_Avalonia_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
+  <img src="/Images/screenshot_UI_Avalonia_Light_01.png" width="48%" alt="screenshot_UI_Avalonia_Light_01"> 
+  <img src="/Images/screenshot_UI_Avalonia_Dark_01.png" width="48%" alt="screenshot_UI_Avalonia_Dark_01">
+</p>
+
+### Running on Ubuntu
+
+<p align="center">
+  <img src="/Images/screenshot_UI_Avalonia_On_Ubuntu.png" width="48%" alt="screenshot_UI_Avalonia_On_Ubuntu"> 
 </p>
 
 ## 🤖 Features
@@ -101,7 +109,7 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
   * Install the [Microsoft Visual C++ 2010 SP1 Redistributable (x86)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-redist-x86).
 
 * **Linux (`x64` or `Arm64`)**
-  * Install the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+  * Install the [.NET 8 Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
   * Run under an **X11** or **XWayland** session.
 
 ## 🚀 Getting Started
