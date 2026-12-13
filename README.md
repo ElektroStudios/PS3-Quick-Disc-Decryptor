@@ -104,7 +104,7 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 
 ## 📝 Requirements
 
-* **Windows (`x64`, `x86` or `Arm64`)**
+* **Windows (`x64`)**
   * Install the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
   * Install the [Microsoft Visual C++ 2010 SP1 Redistributable (x86)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-redist-x86).
 
