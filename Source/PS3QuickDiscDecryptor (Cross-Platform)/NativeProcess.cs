@@ -54,8 +54,8 @@ internal static class NativeProcess
             }
             finally
             {
-                // Keep the staging directory owned by this batch until the tool exits.
-                await process.WaitForExitAsync().ConfigureAwait(false);
+                // Keep staging owned until the process exits, even though shutdown was requested.
+                await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
                 try
                 {
                     await Task.WhenAll(stdout, stderr).ConfigureAwait(false);

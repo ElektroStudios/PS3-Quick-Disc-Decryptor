@@ -49,8 +49,7 @@ emulators
     <a href="https://ci.appveyor.com/project/ElektroStudios/PS3-Quick-Disc-Decryptor"><img src="https://ci.appveyor.com/api/projects/status/github/ElektroStudios/PS3-Quick-Disc-Decryptor?svg=true" alt="AppVeyor CI"></a>
     <a href="https://sonarcloud.io/summary/new_code?id=ElektroStudios_PS3-Quick-Disc-Decryptor"><img src="https://sonarcloud.io/api/project_badges/measure?project=ElektroStudios_PS3-Quick-Disc-Decryptor&metric=alert_status" alt="SonarCloud Quality Gate"></a>
     <a href="https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest"><img src="https://img.shields.io/github/v/release/ElektroStudios/PS3-Quick-Disc-Decryptor" alt="Latest Release"></a>
-    <a href="https://learn.microsoft.com/en-us/dotnet/visual-basic/"><img src="https://img.shields.io/badge/language-VB.NET-purple.svg?logo=visualbasic" alt="VB.NET"></a>
-    <a href="Docs/AVALONIA.md"><img src="https://img.shields.io/badge/UI-C%23%20%2F%20Avalonia-purple.svg" alt="C# and Avalonia"></a>
+    <a href="https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor"><img src="https://img.shields.io/badge/language-VB.NET%20%7C%20C%23-purple.svg?logo=dotnet&logoColor=white" alt="VB.NET and C#"></a>
     <a href="#-requirements"><img src="https://img.shields.io/badge/platforms-Windows%20%2F%20Linux-lightgray.svg" alt="Windows and Linux"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ElektroStudios/PS3-Quick-Disc-Decryptor" alt="License"></a>
   <br>
@@ -93,8 +92,8 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 ## 🖼️ Screenshots
 
 <p align="center">
-  <img src="/Images/Screenshot_UI_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
-  <img src="/Images/Screenshot_UI_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
+  <img src="/Images/screenshot_UI_Avalonia_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
+  <img src="/Images/screenshot_UI_Avalonia_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
 </p>
 
 ## 📝 Requirements
@@ -115,46 +114,42 @@ The step-by-step screenshots below show the legacy Windows interface. In 2.0, us
 
 ### Encrypted PS3 ISOs
 
-To use this application, you will need encrypted PS3 disc images (`*.iso` files) from the **Redump** preservation group. Disc images from **No-Intro** or other groups are not supported.
+To use this application, you will need encrypted PS3 disc images (`.iso` files) from the **Redump** preservation group. Disc images from **No-Intro** or other groups are not supported.
 
 1. Download **Redump** encrypted PS3 disc images from one of the following sources:
 
    - [Minerva](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203/)
    - [Archive.org](https://archive.org/details/@cvlt_of_mirrors?query=%22Sony+Playstation+3%22+%22Redump.org%22&sort=title)
 
-2. Once downloaded, place all your `*.iso` files into the same directory, as shown below:
+2. Place the `.iso` files together in one folder.
 
-    ![screenshot](/Images/Screenshot_02.png)
+   ![Encrypted PS3 ISO files in File Explorer](/Images/screenshot_explorer_isos.png)
 
-3. Finally, select the directory containing your encrypted PS3 ISO files in the UI by clicking the following button:
-    
-    ![screenshot](/Images/Screenshot_03.png)
+3. Under **Resources**, click **Browse…** next to **Encrypted PS3 disc images** and select that folder. You can also type the path or drag and drop the folder onto the field.
 
-    💡 **Tip:** You can place all your `*.iso` files in a folder named `Encrypted` inside the application's directory to skip this step.
+   💡 **Tip:** If you put your images in the `Encrypted` folder inside the application directory, the default path already points there.
 
-    ❗ **Note:** The application does **not** perform a recursive search for `*.iso` files.
-    
+   ❗ **Note:** The application searches only the selected folder. It does not scan subfolders.
+
 ### Decryption keys
 
-To use this program you will need decryption keys for the **Redump**'s encrypted PS3 ISO files, which are distributed as plain text files that each contain a string of 32 characters long.
+Each encrypted PS3 disc image needs a matching decryption key. Keys are plain-text files containing 32 hexadecimal characters.
 
-1. Download the desired PS3 decryption keys from one of these links:
+1. Download the desired PS3 decryption keys from one of these sources:
 
-    - [Archive.org](https://archive.org/download/video_game_keys_and_sbi) (*you only require to download and extract the "Disc Keys TXT" zipped file*)
-    - [Minerva](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203%20-%20Disc%20Keys%20TXT/)
-    - [Aldo's Tools](https://ps3.aldostools.org/dkey.html)
-    
-2. Once you have your desired decryption keys, put all the \*.dkey files together in the same folder, like this:
+   - [Archive.org](https://archive.org/download/video_game_keys_and_sbi) (*Download and extract the “Disc Keys TXT” ZIP archive.*)
+   - [Minerva](https://minerva-archive.org/browse/Redump/Sony%20-%20PlayStation%203%20-%20Disc%20Keys%20TXT/)
+   - [Aldo's Tools](https://ps3.aldostools.org/dkey.html)
 
-    ![screenshot](/Images/Screenshot_01.png)
+2. Place your `.dkey` or `.txt` files together in one folder. Each key must have the same filename as its ISO before the extension. For example, `Example.iso` matches `Example.dkey` or `Example.txt`.
 
-3. Finally, in the program's user interface you just need to select the directory containing the decryption keys by doing click in the following button: 
+   ![PS3 decryption key files in File Explorer](/Images/screenshot_explorer_keys.png)
 
-    ![screenshot](/Images/Screenshot_04.png)
+3. Under **Resources**, click **Browse…** next to **Decryption keys** and select that folder. You can also type the path or drag and drop the folder onto the field.
 
-    💡 Tip: You can put all the \*.dkey files in a folder with name "Keys" inside the program directory to skip this step.
+   💡 **Tip:** If you put your keys in the `Keys` folder inside the application directory, the default path already points there.
 
-    ❗ Note that the program will **not** perform a recursive \*.dkey file search.
+   ❗ **Note:** The application searches only the selected folder. It does not scan subfolders.
 
 ### PS3Dec.exe
 

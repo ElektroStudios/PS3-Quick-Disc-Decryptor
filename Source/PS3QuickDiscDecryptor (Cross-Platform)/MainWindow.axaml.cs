@@ -417,8 +417,10 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            summary = await Task.Run(() =>
-                RunBatch(settings, appendLog, warnings, requestedAbort.Token, requestedStop.Token));
+            // Only confirmed shutdown can cancel the queued worker. Abort is handled between discs.
+            summary = await Task.Run(
+                () => RunBatch(settings, appendLog, warnings, requestedAbort.Token, requestedStop.Token),
+                requestedStop.Token);
         }
         catch (OperationCanceledException) when (requestedStop.IsCancellationRequested)
         {

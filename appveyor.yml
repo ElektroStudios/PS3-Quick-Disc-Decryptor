@@ -4,6 +4,10 @@ image: Visual Studio 2026
 environment:
   SOLUTION_PATH: 'Source/PS3QuickDiscDecryptor (Cross-Platform).sln'
   DESKTOP_PROJECT: 'Source/PS3QuickDiscDecryptor (Cross-Platform)/PS3QuickDiscDecryptor (Cross-Platform).csproj'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+  PUBLISH_PATH: 'artifacts/win-x64'
 
 skip_commits:
   files:
@@ -18,22 +22,17 @@ skip_commits:
     - '*.zip'
 
 build_script:
-  - ps: |
-      dotnet build "$env:SOLUTION_PATH" --configuration Release
-      if ($LASTEXITCODE -ne 0) { throw 'Cross-Platform build failed.' }
+  # Use native command exit codes without the PowerShell stderr adapter.
+  - cmd: dotnet build "%SOLUTION_PATH%" --configuration Release
 
 test_script:
-  - ps: |
-      dotnet test "$env:SOLUTION_PATH" --configuration Release --no-build
-      if ($LASTEXITCODE -ne 0) { throw 'Cross-Platform tests failed.' }
+  - cmd: dotnet test "%SOLUTION_PATH%" --configuration Release --no-build
 
 after_test:
+  - cmd: dotnet publish "%DESKTOP_PROJECT%" --configuration Release --runtime win-x64 --self-contained false --output "%PUBLISH_PATH%" -p:PublishTrimmed=false -p:DebugType=none -p:DebugSymbols=false
   - ps: |
       $ErrorActionPreference = 'Stop'
-      $publishPath = 'artifacts/win-x64'
-      dotnet publish "$env:DESKTOP_PROJECT" --configuration Release --runtime win-x64 --self-contained false --output $publishPath -p:PublishTrimmed=false -p:DebugType=none -p:DebugSymbols=false
-      if ($LASTEXITCODE -ne 0) { throw 'Windows x64 publication failed.' }
-      Compress-Archive -Path "$publishPath/*" -DestinationPath 'artifacts/PS3QDD-win-x64.zip' -Force
+      Compress-Archive -Path "$env:PUBLISH_PATH/*" -DestinationPath 'artifacts/PS3QDD-win-x64.zip' -Force
 
 artifacts:
   - path: 'artifacts/PS3QDD-win-x64.zip'
