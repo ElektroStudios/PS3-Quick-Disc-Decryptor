@@ -115,7 +115,7 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 ## 🚀 Getting Started
 
 1. Go to the **[Releases page](https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest)**.
-2. Download the archive for your operating system and architecture and extract its contents to your preferred directory.
+2. Download the archive for your operating system and extract its contents to your preferred directory.
 3. On Windows, open `PS3QuickDiscDecryptor.exe`. On Linux, run `./PS3QuickDiscDecryptor` from the extracted folder.
 4. Configure the image, key and output folders and click **Start Decryption**. The app uses the PS3Dec executable included in the archive.
 
