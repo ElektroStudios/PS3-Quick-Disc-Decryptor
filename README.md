@@ -72,9 +72,14 @@ emulators
 
 Decrypted PS3 disc images are compatible with the [RPCS3](https://rpcs3.net/) emulator (*provided the title is listed as playable on their compatibility list*).
 
-Version **2.0** is the Avalonia edition for Windows and Linux. The Windows Forms edition is kept as legacy version **1.3.3**. Configure your preferences once when moving from WinForms to Avalonia.
-
 To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Docs/AVALONIA.md).
+
+## 🖼️ Screenshots
+
+<p align="center">
+  <img src="/Images/screenshot_UI_Avalonia_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
+  <img src="/Images/screenshot_UI_Avalonia_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
+</p>
 
 ## 🤖 Features
 
@@ -89,28 +94,24 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 - Drag and drop one folder onto the image, key or output directory field.
 - Optional automatic deletion of successfully decrypted disc images to save disk space.
 
-## 🖼️ Screenshots
-
-<p align="center">
-  <img src="/Images/screenshot_UI_Avalonia_Light_01.png" width="48%" alt="Screenshot_UI_Light_01"> 
-  <img src="/Images/screenshot_UI_Avalonia_Dark_01.png" width="48%" alt="Screenshot_UI_Dark_01">
-</p>
-
 ## 📝 Requirements
 
-- **Windows x64, x86 or Arm64:** Install the [.NET 8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) that matches the app package. The bundled `PS3Dec.exe` also requires the [Microsoft Visual C++ 2010 SP1 Redistributable (x86)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-100-sp1-no-longer-supported).
-- **Linux x64 or Arm64:** Install the matching [.NET 8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). Use an X11 desktop session or XWayland and supply a native PS3Dec r5-compatible executable.
+* **Windows (`x64`, `x86` or `Arm64`)**
+  * Install the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+  * Install the [Microsoft Visual C++ 2010 SP1 Redistributable (x86)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist?view=msvc-170#visual-studio-2010-vc-redist-x86).
+
+* **Linux (`x64` or `Arm64`)**
+  * Install the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+  * Run under an **X11** or **XWayland** session.
 
 ## 🚀 Getting Started
 
 1. Go to the **[Releases page](https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest)**.
 2. Download the archive for your operating system and architecture and extract its contents to your preferred directory.
-3. On Windows, open `PS3QuickDiscDecryptor (Cross-Platform).exe`. On Linux, run `./"PS3QuickDiscDecryptor (Cross-Platform)"` from the extracted folder, granting execute permission if necessary.
-4. Configure the image, key and output folders and click **Start Decryption**. On Linux, also select your native backend under **PS3Dec executable**.
+3. On Windows, open `PS3QuickDiscDecryptor.exe`. On Linux, run `./"PS3QuickDiscDecryptor"` from the extracted folder, granting execute permission if necessary.
+4. Configure the image, key and output folders and click **Start Decryption**. 
 
 ## 🌐 External Resources
-
-The step-by-step screenshots below show the legacy Windows interface. In 2.0, use the corresponding fields under **Resources**. Image and key files are matched by basename, for example `Example.iso` and `Example.dkey`. The app also accepts `.txt` key files.
 
 ### Encrypted PS3 ISOs
 
@@ -152,8 +153,6 @@ Each encrypted PS3 disc image needs a matching decryption key. Keys are plain-te
    ❗ **Note:** The application searches only the selected folder. It does not scan subfolders.
 
 ### PS3Dec.exe
-
-The instructions below apply to the Windows package. On Linux, follow the [upstream PS3Dec r5 build instructions](https://github.com/al3xtjames/PS3Dec#compilation) and select the native executable under **PS3Dec executable**.
 
 To use this program you will need a copy of **PS3Dec.exe** file, which is actually included in this package, however if you want to use your own:
 
