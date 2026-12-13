@@ -158,24 +158,16 @@ To use this program you will need a copy of **PS3Dec.exe** file, which is actual
 
 To use a different PS3Dec r5-compatible build, select it under **PS3Dec executable**. The links below are for optional Windows replacements:
 
-1. Download **PS3Dec.exe** from one of these links: 
+  - [al3xtjames's PS3Dec.exe from RomHacking.net](https://www.romhacking.net/utilities/1456/)
+  - [al3xtjames's PS3Dec.exe from ConsoleMods.org](https://consolemods.org/wiki/File:PS3DecR5.7z)
+         
+    *(✅ This is the one tested and already included in the program package)*
 
-    - [al3xtjames's PS3Dec.exe from RomHacking.net](https://www.romhacking.net/utilities/1456/)
-    - [al3xtjames's PS3Dec.exe from ConsoleMods.org](https://consolemods.org/wiki/File:PS3DecR5.7z)
-           
-      *(✅ This is the one tested and already included in the program package)*
+  - [al3xtjames's Github repository](https://github.com/al3xtjames/PS3Dec) or one of its [forks](https://github.com/al3xtjames/PS3Dec/forks).
 
-    - [al3xtjames's Github repository](https://github.com/al3xtjames/PS3Dec) or one of its [forks](https://github.com/al3xtjames/PS3Dec/forks).
+    (*❗ I have not tested any of those forks nor checked if they are virus free. Use them at your own risk.*)
 
-      (*❗ I have not tested any of those forks nor checked if they are virus free. Use them at your own risk.*)
-
-       ❗  Do **not** try to use **PS3Dec.exe** from [Redrrx's Github repository](https://github.com/Redrrx/ps3dec), since it was rewrote using a different (incompatible) command-line syntax with my program.
-
-2. Once you have your copy of **PS3Dec.exe**, in the program's user interface you just need to select the **PS3Dec.exe** file by doing click in the following button: 
-
-    ![screenshot](/Images/Screenshot_05.png)
-
-    💡 Tip: You can put the **PS3Dec.exe** inside the program directory - *overwriting the included one or making a backup* -  to skip this step.
+     ❗  Do **not** try to use **PS3Dec.exe** from [Redrrx's Github repository](https://github.com/Redrrx/ps3dec), since it was rewrote using a different (incompatible) command-line syntax with my program.
 
 ## 🔄 Change Log
 
