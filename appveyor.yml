@@ -1,43 +1,40 @@
-﻿# ------------------------------------------
-# CUSTOMIZABLE TEMPLATE REPOSITORY VARIABLES
-# 
-environment:
-  APP_DIR_NAME: "PS3 Quick Disc Decryptor"
-  SOLUTION_EXT: "sln"
-# ------------------------------------------
+﻿version: CI Build {Build}
+image: Visual Studio 2026
 
-version: CI Build {Build}
+environment:
+  SOLUTION_PATH: 'Source/PS3QuickDiscDecryptor (Cross-Platform).sln'
+  DESKTOP_PROJECT: 'Source/PS3QuickDiscDecryptor (Cross-Platform)/PS3QuickDiscDecryptor (Cross-Platform).csproj'
+
 skip_commits:
   files:
-  - '.github/**/*'
-  - 'Docs/**/*'
-  - 'Documents/**/*'
-  - 'Manual/**/*'
-  - 'Images/**/*'
-  - 'Scripts/**/*'
-  - 'Website/**/*'
-  - '*.md'
-  - '*.zip'
-  - '*.yml'
-image: Visual Studio 2026
-configuration: Release
-install:
-  - >-
-    choco install chocolatey-dotnetfx.extension --no-progress -y
-  - >-
-    git submodule update --init --recursive
-before_build:
-  - >-
-    nuget restore "Source\%APP_DIR_NAME%.%SOLUTION_EXT%"
-build:
-  project: Source\%APP_DIR_NAME%.%SOLUTION_EXT%
-  parallel: true
-after_build:
-  - >-
-    7z a -r "%APPVEYOR_PROJECT_NAME%_Build_%APPVEYOR_BUILD_NUMBER%.zip" ^
-    -i!"Source\*\bin\*"
-  - >-
-    dotnet nuget locals all --clear
+    - '.github/**/*'
+    - 'Docs/**/*'
+    - 'Documents/**/*'
+    - 'Manual/**/*'
+    - 'Images/**/*'
+    - 'Scripts/**/*'
+    - 'Website/**/*'
+    - '*.md'
+    - '*.zip'
+
+build_script:
+  - ps: |
+      dotnet build "$env:SOLUTION_PATH" --configuration Release
+      if ($LASTEXITCODE -ne 0) { throw 'Cross-Platform build failed.' }
+
+test_script:
+  - ps: |
+      dotnet test "$env:SOLUTION_PATH" --configuration Release --no-build
+      if ($LASTEXITCODE -ne 0) { throw 'Cross-Platform tests failed.' }
+
+after_test:
+  - ps: |
+      $ErrorActionPreference = 'Stop'
+      $publishPath = 'artifacts/win-x64'
+      dotnet publish "$env:DESKTOP_PROJECT" --configuration Release --runtime win-x64 --self-contained false --output $publishPath -p:PublishTrimmed=false -p:DebugType=none -p:DebugSymbols=false
+      if ($LASTEXITCODE -ne 0) { throw 'Windows x64 publication failed.' }
+      Compress-Archive -Path "$publishPath/*" -DestinationPath 'artifacts/PS3QDD-win-x64.zip' -Force
+
 artifacts:
-  - path: "%APPVEYOR_PROJECT_NAME%_Build_%APPVEYOR_BUILD_NUMBER%.zip"
-    name: "%APPVEYOR_PROJECT_NAME%"
+  - path: 'artifacts/PS3QDD-win-x64.zip'
+    name: PS3QDD-win-x64
