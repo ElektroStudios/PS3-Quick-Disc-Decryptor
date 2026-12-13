@@ -7,8 +7,8 @@ Publishes the Avalonia edition for one target or all supported targets.
 .DESCRIPTION
 Uses dotnet publish to select native assets for the requested runtime identifier.
 Creates a new output directory for each run. The published application uses the
-target machine's .NET 8 runtime. The Windows package includes the existing
-PS3Dec.exe companion. The Linux package expects a separately installed backend.
+target machine's .NET 8 runtime. Both Windows and Linux packages include PS3Dec.
+On a matching Linux host the script builds the Linux companion when needed.
 
 .PARAMETER Runtime
 The target runtime identifier. The default is win-x64.
@@ -19,6 +19,10 @@ Publishes Windows x64, x86 and Arm64, and Linux x64 and Arm64 in one run.
 .PARAMETER SingleFile
 Bundles the application and its native dependencies. Companion files stay in the
 publish directory. Bundled native libraries are extracted when the app starts.
+
+.PARAMETER LinuxBackendDirectory
+Optional directory containing the prebuilt Linux companions. Place each result
+from Build-Linux-PS3Dec.sh in a separate linux-x64 or linux-arm64 subfolder.
 
 .PARAMETER NoPause
 Exits immediately, for use from build automation.
@@ -40,6 +44,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'AllRuntimes')]
     [switch] $All,
     [switch] $SingleFile,
+    [string] $LinuxBackendDirectory,
     [switch] $NoPause
 )
 
@@ -57,6 +62,14 @@ try {
     $runId = [Guid]::NewGuid().ToString('N')
     $runtimes = if ($All) { @('win-x64', 'win-x86', 'win-arm64', 'linux-x64', 'linux-arm64') } else { @($Runtime) }
     $batchOutput = Join-Path -Path $PSScriptRoot -ChildPath "publish/$mode-$runId"
+    $buildBackend = Join-Path -Path $PSScriptRoot -ChildPath 'Build-Linux-PS3Dec.sh'
+    $hostRuntime = if ($IsLinux) {
+        switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+            'X64' { 'linux-x64' }
+            'Arm64' { 'linux-arm64' }
+        }
+    }
+    $nativeBuildRoot = $null
 
     foreach ($targetRuntime in $runtimes) {
         $output = if ($All) { Join-Path -Path $batchOutput -ChildPath $targetRuntime } else {
@@ -70,6 +83,31 @@ try {
 
         if ($SingleFile) {
             $publishArguments += @('-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true')
+        }
+
+        if ($targetRuntime.StartsWith('linux-')) {
+            if ($LinuxBackendDirectory) {
+                $backend = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
+                    (Join-Path -Path $LinuxBackendDirectory -ChildPath $targetRuntime))
+            }
+            elseif ($targetRuntime -eq $hostRuntime) {
+                if (-not $nativeBuildRoot) {
+                    $nativeBuildRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "PS3QDD-$runId"
+                }
+                $backend = Join-Path -Path $nativeBuildRoot -ChildPath $targetRuntime
+                & bash $buildBackend $targetRuntime $backend
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Host "PS3Dec build failed for $targetRuntime." -ForegroundColor Red
+                    $publishExitCode = 1
+                    continue
+                }
+            }
+            else {
+                Write-Host "Build $targetRuntime on matching Linux or supply -LinuxBackendDirectory." -ForegroundColor Red
+                $publishExitCode = 1
+                continue
+            }
+            $publishArguments += "-p:LinuxPS3DecDirectory=$backend"
         }
 
         Write-Host "Publishing $targetRuntime..."
@@ -88,6 +126,9 @@ catch {
     $publishExitCode = 1
 }
 finally {
+    if ($nativeBuildRoot -and (Test-Path -LiteralPath $nativeBuildRoot -PathType Container)) {
+        Remove-Item -LiteralPath $nativeBuildRoot -Recurse -Force -ErrorAction Continue
+    }
     if (-not $NoPause) {
         PAUSE
     }

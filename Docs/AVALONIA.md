@@ -43,7 +43,7 @@ Install the **.NET 8 SDK** and open a terminal in an X11 desktop session or a Wa
 dotnet run --project "Source/PS3QuickDiscDecryptor (Cross-Platform)" -c Release
 ```
 
-To decrypt a batch, set **PS3Dec executable** to a native PS3Dec r5-compatible binary. Follow the [upstream compilation instructions](https://github.com/al3xtjames/PS3Dec#compilation) if you need to build it. If needed, grant execute permission with `chmod +x /path/to/PS3Dec`.
+To exercise decryption from a source build, use a PS3Dec companion from a Linux release package or build one using the maintainer steps below. The published app already includes it.
 
 ## Publish release files
 
@@ -54,15 +54,27 @@ To decrypt a batch, set **PS3Dec executable** to a native PS3Dec r5-compatible b
 .\Source\Publish-Avalonia.ps1 -All
 ```
 
-The default target is `win-x64`. **-All** produces separate packages for `win-x64`, `win-x86`, `win-arm64`, `linux-x64` and `linux-arm64`. Every run writes to a new directory under `Source/publish`. Add **-SingleFile** to bundle application dependencies into the executable. Keep companion files and folders from the publish directory with it. Add **-NoPause** for automation.
+The default target is `win-x64`. **-All** targets `win-x64`, `win-x86`, `win-arm64`, `linux-x64` and `linux-arm64`. Every run writes to a new directory under `Source/publish`. Add **-SingleFile** to bundle application dependencies into the executable. Keep PS3Dec and the other companion files and folders from the publish directory with it. Add **-NoPause** for automation.
 
-For a Linux x64 folder publication without PowerShell, run:
+### Linux release packages
 
-```bash
-dotnet publish "Source/PS3QuickDiscDecryptor (Cross-Platform)" -c Release -r linux-x64 --self-contained false -o publish/linux-x64
+Run the **Package Linux** workflow from GitHub Actions to build the x64 and Arm64 archives. Each job builds PS3Dec from pinned source and bundles it as `ps3dec` next to `PS3QuickDiscDecryptor`. Download the `.tar.gz` files from the workflow artifacts and use them as assets for the same release. The tar archives preserve executable permissions.
+
+To publish locally on a matching Linux host with Git, CMake, GCC and PowerShell installed, run:
+
+```powershell
+./Source/Publish-Avalonia.ps1 -Runtime linux-x64 -NoPause
 ```
 
-Ship the contents of the selected publish directory together. These packages require the matching .NET 8 Runtime. Windows includes the existing PS3Dec companion. Linux users configure their native PS3Dec executable separately.
+For cross-publishing or using **-All** from Windows, supply **-LinuxBackendDirectory** with `linux-x64` and `linux-arm64` subdirectories prepared by `Source/Build-Linux-PS3Dec.sh`. On each matching Linux host, run the script with the RID and its output directory:
+
+```bash
+bash Source/Build-Linux-PS3Dec.sh linux-x64 ./backends/linux-x64
+```
+
+Use the GitHub workflow for release archives prepared on Linux. If you archive a cross-published folder elsewhere, preserve execute permissions on both `PS3QuickDiscDecryptor` and `ps3dec`.
+
+End users extract the archive and launch `PS3QuickDiscDecryptor`. The app uses the PS3Dec executable in the same folder automatically. Install the matching .NET 8 Runtime if needed. The **PS3Dec executable** field is available for users who choose to override the bundled tool.
 
 ## Settings and logs
 

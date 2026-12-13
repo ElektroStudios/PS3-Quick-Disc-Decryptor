@@ -108,8 +108,8 @@ To build, preview or publish the Avalonia app, see the [Avalonia setup guide](Do
 
 1. Go to the **[Releases page](https://github.com/ElektroStudios/PS3-Quick-Disc-Decryptor/releases/latest)**.
 2. Download the archive for your operating system and architecture and extract its contents to your preferred directory.
-3. On Windows, open `PS3QuickDiscDecryptor.exe`. On Linux, run `./"PS3QuickDiscDecryptor"` from the extracted folder, granting execute permission if necessary.
-4. Configure the image, key and output folders and click **Start Decryption**. 
+3. On Windows, open `PS3QuickDiscDecryptor.exe`. On Linux, run `./PS3QuickDiscDecryptor` from the extracted folder.
+4. Configure the image, key and output folders and click **Start Decryption**. The app uses the PS3Dec executable included in the archive.
 
 ## 🌐 External Resources
 
@@ -154,7 +154,9 @@ Each encrypted PS3 disc image needs a matching decryption key. Keys are plain-te
 
 ### PS3Dec.exe
 
-To use this program you will need a copy of **PS3Dec.exe** file, which is actually included in this package, however if you want to use your own:
+To use this program you will need a copy of **PS3Dec.exe** file, which is actually included in this package.
+
+To use a different PS3Dec r5-compatible build, select it under **PS3Dec executable**. The links below are for optional Windows replacements:
 
 1. Download **PS3Dec.exe** from one of these links: 
 

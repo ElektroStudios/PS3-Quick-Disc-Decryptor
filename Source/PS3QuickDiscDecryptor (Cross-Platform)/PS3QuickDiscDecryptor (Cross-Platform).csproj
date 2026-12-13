@@ -45,4 +45,12 @@
     <None Include="$(LegacyProjectDirectory)Decrypted/_Delete me.txt" Link="Decrypted/_Delete me.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="$(LegacyProjectDirectory)PS3Dec.exe" Link="PS3Dec.exe" Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-'))" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('linux-')) And '$(LinuxPS3DecDirectory)' != ''">
+    <None Include="$(LinuxPS3DecDirectory)/ps3dec" Link="ps3dec" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <None Include="$(LinuxPS3DecDirectory)/PS3Dec-NOTICES/*.txt" Link="PS3Dec-NOTICES/%(Filename)%(Extension)" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="ValidateLinuxPS3Dec" BeforeTargets="PrepareForPublish" Condition="$(RuntimeIdentifier.StartsWith('linux-'))">
+    <Error Condition="'$(LinuxPS3DecDirectory)' == '' Or !Exists('$(LinuxPS3DecDirectory)/ps3dec') Or !Exists('$(LinuxPS3DecDirectory)/PS3Dec-NOTICES/SOURCES.txt') Or !Exists('$(LinuxPS3DecDirectory)/PS3Dec-NOTICES/PS3Dec-LICENSE.txt') Or !Exists('$(LinuxPS3DecDirectory)/PS3Dec-NOTICES/mbedTLS-LICENSE.txt') Or !Exists('$(LinuxPS3DecDirectory)/PS3Dec-NOTICES/Apache-2.0.txt')"
+           Text="A Linux release must include PS3Dec and its notices. Use Source/Publish-Avalonia.ps1 or build the companion with Source/Build-Linux-PS3Dec.sh and set LinuxPS3DecDirectory." />
+  </Target>
 </Project>

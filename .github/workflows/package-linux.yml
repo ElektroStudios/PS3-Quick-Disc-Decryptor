@@ -1,0 +1,44 @@
+name: Package Linux
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-22.04
+          - rid: linux-arm64
+            runner: ubuntu-22.04-arm
+    env:
+      RID: ${{ matrix.rid }}
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-dotnet@2016bd2012dba4e32de620c46fe006a3ac9f0602 # v5.0.1
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build PS3Dec and package Avalonia
+        shell: bash
+        run: |
+          project='Source/PS3QuickDiscDecryptor (Cross-Platform)/PS3QuickDiscDecryptor (Cross-Platform).csproj'
+          backend="$RUNNER_TEMP/ps3dec/$RID"
+          output="$RUNNER_TEMP/PS3QuickDiscDecryptor-$RID"
+          bash Source/Build-Linux-PS3Dec.sh "$RID" "$backend"
+          dotnet publish "$project" -c Release -r "$RID" --self-contained false --output "$output" \
+            "-p:LinuxPS3DecDirectory=$backend" -p:PublishTrimmed=false -p:DebugType=none -p:DebugSymbols=false
+          chmod +x "$output/PS3QuickDiscDecryptor" "$output/ps3dec"
+          tar -czf "PS3QuickDiscDecryptor-$RID.tar.gz" -C "$RUNNER_TEMP" "PS3QuickDiscDecryptor-$RID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: PS3QuickDiscDecryptor-${{ matrix.rid }}
+          path: PS3QuickDiscDecryptor-${{ matrix.rid }}.tar.gz
+          if-no-files-found: error

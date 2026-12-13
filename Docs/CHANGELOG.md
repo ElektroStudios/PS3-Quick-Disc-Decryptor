@@ -4,7 +4,7 @@
 
 ### Desktop app
 
-- The new Avalonia edition runs on Windows and Linux. Windows packages include PS3Dec r5. On Linux, select a compatible native PS3Dec executable. The Windows Forms edition remains available as legacy version 1.3.3.
+- The new Avalonia edition runs on Windows and Linux. Windows and Linux release packages include PS3Dec r5. The Windows Forms edition remains available as legacy version 1.3.3.
 - Choose a Light or Dark theme and save your preferences. Enable **Restore size and position** with **Save current settings** to restore the window on the next launch.
 - Switch to Compact mode at any time, including during decryption. It hides the console and limits the window height. Switching back restores the previous height and displays the PS3Dec output captured in the meantime.
 - Type paths, browse for them, or drop one folder onto any of the three directory fields. Paths under the application folder display relative to it.
